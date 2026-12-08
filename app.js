@@ -1,0 +1,859 @@
+// Lógica principal de QUINIEGOOOL
+// Soporta envío directo por WhatsApp + guardado automático y tablero En Vivo con Google Sheets (Apps Script)
+
+const STORAGE_KEYS = {
+  entries: "quiniegoool_local_entries_v1",
+  results: "quiniegoool_local_results_v1",
+  config: "quiniegoool_local_config_v1",
+  myNick: "quiniegoool_my_nick_v1"
+};
+
+let state = {
+  config: loadInitialConfig(),
+  officialResults: [],
+  entries: [],
+  currentPicks: {},
+  savedEntries: [],
+  selectedLiveId: null,
+  showAllLeaderboard: false,
+  adminUnlocked: false,
+  cloudMode: false
+};
+
+function loadInitialConfig() {
+  const base = JSON.parse(JSON.stringify(window.QUINIEGOOOL_CONFIG));
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.config) || "null");
+    if (saved && Array.isArray(saved.matches) && saved.matches.length > 0 && !base.apiUrl) {
+      return { ...base, ...saved };
+    }
+  } catch (_) {}
+  return base;
+}
+
+function loadLocalFallbackData() {
+  try {
+    const res = JSON.parse(localStorage.getItem(STORAGE_KEYS.results) || "null");
+    state.officialResults = Array.isArray(res) && res.length === state.config.matches.length
+      ? res
+      : state.config.matches.map((_, i) => (state.config.initialOfficialResults || [])[i] || "");
+  } catch (_) {
+    state.officialResults = state.config.matches.map(() => "");
+  }
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.entries) || "null");
+    state.entries = Array.isArray(saved) ? saved : [];
+  } catch (_) {
+    state.entries = [];
+  }
+}
+
+function persistLocalFallback() {
+  if (state.cloudMode) return;
+  try {
+    localStorage.setItem(STORAGE_KEYS.results, JSON.stringify(state.officialResults));
+    localStorage.setItem(STORAGE_KEYS.entries, JSON.stringify(state.entries));
+    localStorage.setItem(STORAGE_KEYS.config, JSON.stringify(state.config));
+  } catch (_) {}
+}
+
+function escapeHtml(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+// ==================== NAVEGACIÓN ====================
+function switchTab(tab) {
+  if (tab === "admin" && !state.adminUnlocked) {
+    openAdminGate();
+    return;
+  }
+
+  document.getElementById("viewClient").classList.toggle("hidden", tab !== "client");
+  document.getElementById("viewLive").classList.toggle("hidden", tab !== "live");
+  document.getElementById("viewAdmin").classList.toggle("hidden", tab !== "admin");
+
+  document.getElementById("tabClient").classList.toggle("active", tab === "client");
+  document.getElementById("tabLive").classList.toggle("active", tab === "live");
+  document.getElementById("tabAdmin").classList.toggle("active", tab === "admin");
+
+  if (tab === "live") {
+    renderLiveView();
+    if (state.cloudMode) refreshFromCloud(false);
+  }
+  if (tab === "admin") {
+    renderAdminView();
+  }
+}
+
+function toggleModal(id, show) {
+  document.getElementById(id).classList.toggle("hidden", !show);
+}
+
+// ==================== CONEXIÓN GOOGLE SHEETS (NUBE GRATIS) ====================
+async function refreshFromCloud(showFeedback) {
+  const apiUrl = (state.config.apiUrl || "").trim();
+  if (!apiUrl) {
+    state.cloudMode = false;
+    updateCloudNotices();
+    renderLiveView();
+    return;
+  }
+
+  const btn = document.getElementById("refreshLiveBtn");
+  if (showFeedback && btn) btn.textContent = "⏳ Actualizando...";
+
+  try {
+    const res = await fetch(`${apiUrl}?action=getState&t=${Date.now()}`);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    if (data && data.ok) {
+      state.cloudMode = true;
+      if (data.config && Array.isArray(data.config.matches) && data.config.matches.length > 0) {
+        state.config = { ...state.config, ...data.config, apiUrl };
+      }
+      if (Array.isArray(data.officialResults)) {
+        state.officialResults = state.config.matches.map((_, i) => data.officialResults[i] || "");
+      }
+      if (Array.isArray(data.entries)) {
+        state.entries = data.entries;
+      }
+      renderHeader();
+      renderMatches();
+      renderLiveView();
+      if (state.adminUnlocked) renderAdminView();
+    }
+  } catch (err) {
+    console.warn("No se pudo conectar con Google Sheets:", err);
+  } finally {
+    updateCloudNotices();
+    if (btn) btn.textContent = "🔄 Actualizar";
+  }
+}
+
+async function postToCloud(payload) {
+  const apiUrl = (state.config.apiUrl || "").trim();
+  if (!apiUrl) return { ok: false, offline: true };
+
+  // text/plain evita preflight CORS en Google Apps Script Web App
+  const res = await fetch(apiUrl, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload)
+  });
+  return await res.json();
+}
+
+function updateCloudNotices() {
+  const notice = document.getElementById("cloudNotice");
+  const adminHint = document.getElementById("adminSyncHint");
+  if (state.cloudMode) {
+    notice.classList.add("hidden");
+    adminHint.textContent = "✅ Conectado a Google Sheets: todos los cambios se publican en vivo para todos los celulares.";
+  } else {
+    notice.classList.remove("hidden");
+    notice.textContent = "ℹ️ Modo local activo: las quinielas se envían directo al WhatsApp de Nolo. Conecta tu Google Sheet en config.js (ver README.md) para sincronizar todos los celulares en tiempo real.";
+    adminHint.textContent = "Modo local: conecta apiUrl en config.js para que lo que guardes aquí se refleje en todos los teléfonos.";
+  }
+}
+
+// ==================== VISTA CLIENTE ====================
+function renderHeader() {
+  const c = state.config;
+  document.title = `${c.brand} — Quiniela Oficial`;
+  document.getElementById("topBrand").textContent = c.brand;
+  document.getElementById("hdrBrand").textContent = c.brand;
+  document.getElementById("hdrSubtitle").textContent = c.subtitle;
+  document.getElementById("hdrCost").textContent = "$" + c.cost;
+  document.getElementById("hdrPrize1").textContent = c.prize1;
+  document.getElementById("hdrPrize2").textContent = c.prize2;
+  document.getElementById("payBankText").textContent = c.bankInfo;
+  document.getElementById("ruleDelivery").textContent = c.deliveryNote;
+  document.getElementById("ruleGeneral").textContent = c.rulesNote;
+  document.querySelectorAll(".costText").forEach(el => (el.textContent = c.cost));
+}
+
+function renderMatches() {
+  const container = document.getElementById("matchesContainer");
+  container.innerHTML = "";
+
+  state.config.matches.forEach((m, idx) => {
+    const sel = state.currentPicks[idx] || "";
+    const card = document.createElement("article");
+    card.id = "match-card-" + idx;
+    card.className = "card match-card";
+
+    card.innerHTML = `
+      <div class="match-head">
+        <div class="match-meta">
+          <span class="match-num">${idx + 1}</span>
+          <span>${escapeHtml(m.meta || "Partido")}</span>
+        </div>
+        <span class="match-state ${sel ? "done" : ""}">
+          ${sel === "L" ? "✓ Local" : sel === "E" ? "✓ Empate" : sel === "V" ? "✓ Visita" : "Elige 1"}
+        </span>
+      </div>
+      <div class="pick-grid">
+        <button type="button" class="pick-btn ${sel === "L" ? "selected" : ""}" onclick="selectPick(${idx}, 'L')">
+          <span class="pick-code">L</span>
+          ${window.getTeamCrestSvg(m.home)}
+          <span class="pick-name">${escapeHtml(m.home)}</span>
+        </button>
+        <button type="button" class="pick-btn ${sel === "E" ? "selected" : ""}" onclick="selectPick(${idx}, 'E')">
+          <span class="pick-code">E</span>
+          <div class="draw-circle">=</div>
+          <span class="pick-name">Empate</span>
+        </button>
+        <button type="button" class="pick-btn ${sel === "V" ? "selected" : ""}" onclick="selectPick(${idx}, 'V')">
+          <span class="pick-code">V</span>
+          ${window.getTeamCrestSvg(m.away)}
+          <span class="pick-name">${escapeHtml(m.away)}</span>
+        </button>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+
+  updateProgress();
+  updateSummary();
+}
+
+function selectPick(idx, code) {
+  state.currentPicks[idx] = code;
+  const card = document.getElementById("match-card-" + idx);
+  if (card) card.classList.remove("missing-pulse");
+  hideError();
+  renderMatches();
+}
+
+function updateProgress() {
+  const total = state.config.matches.length;
+  const picked = Object.keys(state.currentPicks).length;
+  const pct = total ? Math.round((picked / total) * 100) : 0;
+  document.getElementById("progressCount").textContent = `${picked} / ${total}`;
+  document.getElementById("progressBar").style.width = pct + "%";
+
+  const lbl = document.getElementById("progressLabel");
+  if (picked === total) {
+    lbl.textContent = `✅ ¡Listo! Ya marcaste los ${total} partidos`;
+  } else {
+    const left = total - picked;
+    lbl.textContent = `Te falta${left === 1 ? "" : "n"} ${left} partido${left === 1 ? "" : "s"}`;
+  }
+}
+
+function updateSummary() {
+  const hasCurrent = Object.keys(state.currentPicks).length > 0;
+  const count = state.savedEntries.length + (state.savedEntries.length === 0 || hasCurrent ? 1 : 0);
+  const total = count * state.config.cost;
+
+  document.getElementById("totalEntriesLabel").textContent = count === 1 ? "1 quiniela" : `${count} quinielas`;
+  document.getElementById("totalAmountLabel").textContent = "$" + total.toLocaleString("es-MX");
+
+  const wrap = document.getElementById("savedListWrap");
+  const list = document.getElementById("savedList");
+  if (state.savedEntries.length === 0) {
+    wrap.classList.add("hidden");
+  } else {
+    wrap.classList.remove("hidden");
+    list.innerHTML = state.savedEntries
+      .map(
+        (e, i) => `
+        <div class="saved-item">
+          <div style="min-width:0;">
+            <div style="font-weight:900;" class="truncate">#${i + 1} · ${escapeHtml(e.name)}</div>
+            <div class="mono" style="color:var(--muted); letter-spacing:0.08em;">${e.picks.join(" ")}</div>
+          </div>
+          <button type="button" class="link-btn" style="color:var(--red);" onclick="removeSaved(${i})">Quitar</button>
+        </div>`
+      )
+      .join("");
+  }
+}
+
+function validateCurrent() {
+  for (let i = 0; i < state.config.matches.length; i++) {
+    if (!state.currentPicks[i]) {
+      const m = state.config.matches[i];
+      showError(`Te falta elegir el partido #${i + 1}: ${m.home} vs ${m.away}`);
+      const el = document.getElementById("match-card-" + i);
+      if (el) {
+        el.classList.add("missing-pulse");
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      return false;
+    }
+  }
+  const name = document.getElementById("playerName").value.trim();
+  if (!name) {
+    showError("Escribe tu nombre o apodo antes de enviar.");
+    const inp = document.getElementById("playerName");
+    inp.focus();
+    inp.scrollIntoView({ behavior: "smooth", block: "center" });
+    return false;
+  }
+  return true;
+}
+
+function saveAndAddAnother() {
+  hideError();
+  if (!validateCurrent()) return;
+  const name = document.getElementById("playerName").value.trim();
+  const picks = state.config.matches.map((_, i) => state.currentPicks[i]);
+  state.savedEntries.push({ name, picks });
+  state.currentPicks = {};
+  renderMatches();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function removeSaved(i) {
+  state.savedEntries.splice(i, 1);
+  updateSummary();
+}
+
+function clearSaved() {
+  state.savedEntries = [];
+  updateSummary();
+}
+
+function buildWhatsAppMessage(entries) {
+  const c = state.config;
+  const lines = [`⚽ *${c.brand}*`, c.subtitle, "────────────────"];
+  entries.forEach((entry, idx) => {
+    lines.push(
+      entries.length > 1
+        ? `*Quiniela #${idx + 1} — ${entry.name.toUpperCase()}*`
+        : `👤 *Apodo:* ${entry.name.toUpperCase()}`
+    );
+    entry.picks.forEach((p, mIdx) => {
+      const m = c.matches[mIdx];
+      const text = p === "L" ? m.home : p === "E" ? "Empate" : m.away;
+      lines.push(`${mIdx + 1}. [${p}] ${text}`);
+    });
+    lines.push(`📋 Clave: ${entry.picks.join("")}`);
+    lines.push("────────────────");
+  });
+  lines.push(`💰 *Total (${entries.length}): $${entries.length * c.cost} MXN*`);
+  return lines.join("\n");
+}
+
+async function handleSendWhatsApp() {
+  hideError();
+  const allEntries = [...state.savedEntries];
+  const hasCurrent = Object.keys(state.currentPicks).length > 0;
+
+  if (state.savedEntries.length === 0 || hasCurrent) {
+    if (!validateCurrent()) return;
+    const name = document.getElementById("playerName").value.trim();
+    allEntries.push({
+      name,
+      picks: state.config.matches.map((_, i) => state.currentPicks[i])
+    });
+  }
+
+  const sendBtn = document.getElementById("sendBtn");
+  sendBtn.disabled = true;
+  sendBtn.textContent = "⏳ Registrando quiniela...";
+
+  const lastNick = allEntries[allEntries.length - 1].name.toUpperCase();
+  try { localStorage.setItem(STORAGE_KEYS.myNick, lastNick); } catch (_) {}
+
+  let cloudSaved = false;
+  if ((state.config.apiUrl || "").trim()) {
+    try {
+      const resp = await postToCloud({ action: "submit", entries: allEntries });
+      if (resp && resp.ok) {
+        cloudSaved = true;
+        if (Array.isArray(resp.entries)) state.entries = resp.entries;
+        if (resp.lastId) state.selectedLiveId = resp.lastId;
+      }
+    } catch (err) {
+      console.warn("Error guardando en nube:", err);
+    }
+  }
+
+  if (!cloudSaved) {
+    allEntries.forEach((e) => {
+      const nextNum = state.entries.reduce((max, x) => Math.max(max, Number(x.num) || 0), 0) + 1;
+      const newId = "loc-" + Date.now() + "-" + Math.floor(Math.random() * 1000);
+      state.entries.push({
+        id: newId,
+        num: nextNum,
+        name: e.name.toUpperCase(),
+        picks: e.picks,
+        paid: false
+      });
+      state.selectedLiveId = newId;
+    });
+    persistLocalFallback();
+  }
+
+  const waText = buildWhatsAppMessage(allEntries);
+  const cleanPhone = String(state.config.whatsapp || "").replace(/\D/g, "");
+  document.getElementById("waPreviewText").textContent = waText;
+  document.getElementById("waDirectLink").href = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(waText)}`;
+  document.getElementById("waSaveStatus").textContent = cloudSaved
+    ? "✅ ¡Guardada automáticamente en la lista oficial! Ahora toca el botón verde para mandarla al WhatsApp de Nolo."
+    : "✅ Quiniela lista para enviar al WhatsApp de Nolo (y guardada en tu teléfono para revisar en vivo).";
+
+  state.currentPicks = {};
+  state.savedEntries = [];
+  renderMatches();
+  updateLiveIndicators();
+
+  sendBtn.disabled = false;
+  sendBtn.textContent = "📲 Enviar quiniela por WhatsApp";
+  toggleModal("waModal", true);
+}
+
+function goToLiveFromModal() {
+  toggleModal("waModal", false);
+  switchTab("live");
+}
+
+function showError(msg) {
+  const b = document.getElementById("errorBanner");
+  b.textContent = "⚠️ " + msg;
+  b.classList.remove("hidden");
+}
+
+function hideError() {
+  document.getElementById("errorBanner").classList.add("hidden");
+}
+
+function copyBank() {
+  const digits = String(state.config.bankInfo || "").replace(/\D/g, "");
+  const toCopy = digits.length >= 10 ? digits : state.config.bankInfo;
+  navigator.clipboard.writeText(toCopy).then(() => {
+    const b = document.getElementById("copyBankBtn");
+    b.textContent = digits.length >= 10 ? "✅ ¡Número copiado!" : "✅ ¡Copiado!";
+    setTimeout(() => (b.textContent = "📋 Copiar número de tarjeta"), 1800);
+  });
+}
+
+// ==================== RESULTADOS EN VIVO ====================
+function scoreEntry(entry) {
+  let hits = 0;
+  let played = 0;
+  state.config.matches.forEach((_, idx) => {
+    const off = state.officialResults[idx];
+    if (off) {
+      played++;
+      if ((entry.picks || [])[idx] === off) hits++;
+    }
+  });
+  return { hits, played };
+}
+
+function updateLiveIndicators() {
+  const total = state.config.matches.length;
+  const played = state.officialResults.filter(Boolean).length;
+  const isLive = played < total;
+  const dot = document.getElementById("tabLiveDot");
+  if (dot) dot.classList.toggle("hidden", !isLive);
+}
+
+function renderLiveView() {
+  const totalMatches = state.config.matches.length;
+  const playedCount = state.officialResults.filter(Boolean).length;
+  const remainingCount = totalMatches - playedCount;
+  const isLive = remainingCount > 0;
+
+  const remainingText =
+    remainingCount === 0
+      ? "Jornada terminada"
+      : remainingCount === 1
+      ? "Falta 1 partido por jugar"
+      : `Faltan ${remainingCount} partidos por jugar`;
+
+  updateLiveIndicators();
+
+  const statusPill = document.getElementById("liveStatusPill");
+  const lbBadge = document.getElementById("leaderboardLiveBadge");
+  if (isLive) {
+    statusPill.className = "status-pill live";
+    statusPill.innerHTML = `<span class="live-dot-wrap"><span class="live-dot-ping"></span><span class="live-dot-core"></span></span>EN VIVO · JORNADA EN CURSO`;
+    lbBadge.className = "status-pill live";
+    lbBadge.innerHTML = `<span class="live-dot-wrap" style="width:8px; height:8px;"><span class="live-dot-ping"></span><span class="live-dot-core" style="width:8px; height:8px;"></span></span>EN VIVO`;
+  } else {
+    statusPill.className = "status-pill final";
+    statusPill.textContent = "🏁 JORNADA FINALIZADA";
+    lbBadge.className = "status-pill final";
+    lbBadge.textContent = "🏁 FINAL";
+  }
+
+  document.getElementById("livePlayedSub").innerHTML =
+    `<strong>${playedCount} de ${totalMatches} jugados</strong> · <span class="badge-rem">${remainingText}</span>`;
+
+  // Marcadores oficiales
+  document.getElementById("officialStrip").innerHTML = state.config.matches
+    .map((m, idx) => {
+      const r = state.officialResults[idx];
+      const badge =
+        r === "L"
+          ? `<span class="tag tag-win">L · ${escapeHtml(m.home)}</span>`
+          : r === "E"
+          ? `<span class="tag tag-draw">E · Empate</span>`
+          : r === "V"
+          ? `<span class="tag tag-win">V · ${escapeHtml(m.away)}</span>`
+          : `<span class="tag tag-wait">Pendiente</span>`;
+      return `<div class="official-row"><span class="truncate">${idx + 1}. ${escapeHtml(m.home)} vs ${escapeHtml(m.away)}</span>${badge}</div>`;
+    })
+    .join("");
+
+  // Ranking con empates reales
+  const ranked = state.entries
+    .map((e) => ({ ...e, ...scoreEntry(e) }))
+    .sort((a, b) => b.hits - a.hits || (Number(a.num) || 9999) - (Number(b.num) || 9999));
+
+  const uniqueScores = [...new Set(ranked.map((r) => r.hits))];
+  const firstScore = uniqueScores[0] ?? -1;
+  const secondScore = uniqueScores[1] ?? -1;
+
+  // Auto-seleccionar apodo guardado del usuario si aún no hay selección
+  if (!state.selectedLiveId && ranked.length > 0) {
+    let remembered = "";
+    try { remembered = (localStorage.getItem(STORAGE_KEYS.myNick) || "").toUpperCase(); } catch (_) {}
+    const mine = remembered ? ranked.find((r) => r.name.toUpperCase() === remembered) : null;
+    state.selectedLiveId = (mine || ranked[0]).id;
+  }
+
+  const sel = document.getElementById("livePlayerSelect");
+  const detailBox = document.getElementById("selectedEntryDetail");
+
+  if (ranked.length === 0) {
+    sel.innerHTML = `<option value="">Aún no hay quinielas registradas</option>`;
+    detailBox.innerHTML = `<div class="help-text">Cuando se registren quinielas aparecerán aquí para consultar sus aciertos en vivo.</div>`;
+    document.getElementById("liveCountBadge").textContent = "0 quinielas";
+    document.getElementById("leaderboardSubtitle").textContent = "Aún no hay registros en esta jornada.";
+    document.getElementById("leaderboardList").innerHTML = "";
+    document.getElementById("toggleAllBtn").classList.add("hidden");
+    return;
+  }
+
+  sel.innerHTML = ranked
+    .map((e) => `<option value="${escapeHtml(e.id)}" ${e.id === state.selectedLiveId ? "selected" : ""}>#${e.num || ""} ${escapeHtml(e.name)} (${e.hits} aciertos)</option>`)
+    .join("");
+
+  const active = ranked.find((e) => e.id === state.selectedLiveId) || ranked[0];
+  const tier = active.hits === firstScore ? 1 : active.hits === secondScore ? 2 : ranked.findIndex((x) => x.id === active.id) + 1;
+  const maxPts = active.hits + remainingCount;
+
+  detailBox.innerHTML = `
+    <div class="summary-row" style="flex-wrap:wrap; border-bottom:1px solid var(--border-soft); padding-bottom:10px;">
+      <div>
+        <div style="font-size:17px; font-weight:900;">#${active.num || ""} · ${escapeHtml(active.name)}</div>
+        <div style="font-size:12px; font-weight:700; color:var(--muted);">
+          ${isLive ? `Lugar provisional #${tier}` : `Lugar final #${tier}`} ·
+          ${active.paid ? `<span style="color:#15803d;">🎟️ Boleto confirmado</span>` : `<span style="color:#b45309;">⏳ Boleto pendiente</span>`}
+        </div>
+      </div>
+      <div style="text-align:right;">
+        <span class="tag" style="background:var(--emerald); color:#fff; font-size:15px; padding:6px 12px; border-radius:12px;">
+          ${active.hits} aciertos
+        </span>
+        <div class="help-text" style="margin-top:4px;">
+          ${isLive ? `${remainingText} · Máx. ${maxPts} pts` : `Final: ${active.hits} de ${totalMatches}`}
+        </div>
+      </div>
+    </div>
+    <div class="grid-2">
+      ${state.config.matches
+        .map((m, idx) => {
+          const p = (active.picks || [])[idx] || "-";
+          const off = state.officialResults[idx];
+          const text = p === "L" ? m.home : p === "E" ? "Empate" : p === "V" ? m.away : "-";
+          let cls = "";
+          let icon = "⏳";
+          if (off) {
+            if (p === off) { cls = "hit"; icon = "✅"; }
+            else { cls = "miss"; icon = "❌"; }
+          }
+          return `<div class="detail-pick ${cls}"><span class="truncate">${idx + 1}. ${escapeHtml(m.home)} vs ${escapeHtml(m.away)}</span><span style="white-space:nowrap;">${icon} ${p} (${escapeHtml(text)})</span></div>`;
+        })
+        .join("")}
+    </div>
+  `;
+
+  // Tabla de Posiciones Top 10 (sin confusión de "Pagada")
+  const query = (document.getElementById("liveSearch").value || "").trim().toLowerCase();
+  const filtered = query ? ranked.filter((e) => e.name.toLowerCase().includes(query) || String(e.num).includes(query)) : ranked;
+  const visible = query || state.showAllLeaderboard ? filtered : filtered.slice(0, 10);
+
+  document.getElementById("liveCountBadge").textContent = `${ranked.length} quinielas`;
+  document.getElementById("leaderboardSubtitle").textContent = isLive
+    ? `Posiciones provisionales · ${remainingText} — ¡todavía cualquiera puede remontar!`
+    : `Resultados finales · Premios: 1er lugar ${state.config.prize1} y 2do lugar ${state.config.prize2}`;
+
+  document.getElementById("leaderboardList").innerHTML = visible
+    .map((e) => {
+      const pos = ranked.findIndex((r) => r.id === e.id) + 1;
+      const isFirst = playedCount > 0 && e.hits === firstScore;
+      const isSecond = playedCount > 0 && e.hits === secondScore;
+      const medal = isFirst ? "🥇" : isSecond ? "🥈" : `#${pos}`;
+
+      let statusTag = "";
+      if (isLive) {
+        if (isFirst) statusTag = `<span class="tag tag-lead1">🔥 Va en 1er lugar</span>`;
+        else if (isSecond) statusTag = `<span class="tag tag-lead2">⚡ Va en 2do lugar</span>`;
+      } else {
+        if (isFirst) statusTag = `<span class="tag tag-champ1">🏆 Ganador 1er lugar (${escapeHtml(state.config.prize1)})</span>`;
+        else if (isSecond) statusTag = `<span class="tag tag-champ2">🥈 2do lugar (${escapeHtml(state.config.prize2)})</span>`;
+      }
+
+      const subLine = !e.paid
+        ? `<div class="lb-sub" style="color:#b45309;">⏳ Boleto pendiente de confirmar</div>`
+        : `<div class="lb-sub">${isLive ? `Boleto #${e.num || ""} · Puede llegar hasta ${e.hits + remainingCount} pts` : `Boleto #${e.num || ""} · Resultado final`}</div>`;
+
+      const selectedCls = e.id === state.selectedLiveId ? "selected" : "";
+      return `
+        <button type="button" class="lb-row ${selectedCls}" onclick="selectLiveEntry('${escapeHtml(e.id)}')">
+          <div class="lb-left">
+            <span class="lb-medal">${medal}</span>
+            <div style="min-width:0;">
+              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+                <span class="lb-name truncate">${escapeHtml(e.name)}</span>
+                ${statusTag}
+              </div>
+              ${subLine}
+            </div>
+          </div>
+          <div style="text-align:right; flex-shrink:0;">
+            <div class="lb-pts">${e.hits} pts</div>
+            ${isLive ? `<div class="help-text" style="margin-top:3px;">Faltan ${remainingCount}</div>` : ""}
+          </div>
+        </button>`;
+    })
+    .join("");
+
+  const toggleBtn = document.getElementById("toggleAllBtn");
+  if (!query && filtered.length > 10) {
+    toggleBtn.classList.remove("hidden");
+    toggleBtn.textContent = state.showAllLeaderboard ? "Ver solo Top 10" : `Ver las ${filtered.length} quinielas completas`;
+  } else {
+    toggleBtn.classList.add("hidden");
+  }
+}
+
+function selectLiveEntry(id) {
+  state.selectedLiveId = id;
+  renderLiveView();
+}
+
+function toggleShowAllLeaderboard() {
+  state.showAllLeaderboard = !state.showAllLeaderboard;
+  renderLiveView();
+}
+
+// ==================== PANEL PRIVADO DE NOLO ====================
+function openAdminGate() {
+  if (state.adminUnlocked) {
+    switchTab("admin");
+    return;
+  }
+  document.getElementById("pinInput").value = "";
+  document.getElementById("pinError").classList.add("hidden");
+  toggleModal("pinModal", true);
+  setTimeout(() => document.getElementById("pinInput").focus(), 60);
+}
+
+function verifyPin() {
+  const val = document.getElementById("pinInput").value.trim();
+  if (val === String(state.config.adminPin || "2026")) {
+    state.adminUnlocked = true;
+    document.getElementById("tabAdmin").classList.remove("hidden");
+    toggleModal("pinModal", false);
+    switchTab("admin");
+  } else {
+    document.getElementById("pinError").classList.remove("hidden");
+  }
+}
+
+function lockAdmin() {
+  state.adminUnlocked = false;
+  document.getElementById("tabAdmin").classList.add("hidden");
+  switchTab("client");
+}
+
+function renderAdminView() {
+  updateCloudNotices();
+  renderAdminResults();
+  renderAdminPayments();
+
+  document.getElementById("admSubtitle").value = state.config.subtitle;
+  document.getElementById("admPhone").value = state.config.whatsapp;
+  document.getElementById("admPrize1").value = state.config.prize1;
+  document.getElementById("admPrize2").value = state.config.prize2;
+  document.getElementById("admCost").value = state.config.cost;
+  document.getElementById("admBank").value = state.config.bankInfo;
+  document.getElementById("admMatches").value = state.config.matches
+    .map((m) => `${m.home} vs ${m.away} | ${m.meta || ""}`)
+    .join("\n");
+}
+
+function renderAdminResults() {
+  document.getElementById("adminResultsList").innerHTML = state.config.matches
+    .map((m, idx) => {
+      const r = state.officialResults[idx] || "";
+      const b = (c) => `<button type="button" class="res-btn ${r === c ? "active" : ""}" onclick="setOfficialResult(${idx}, '${c}')">${c}</button>`;
+      return `
+        <div class="official-row">
+          <span class="truncate">${idx + 1}. ${escapeHtml(m.home)} vs ${escapeHtml(m.away)}</span>
+          <div style="display:flex; gap:5px; flex-shrink:0;">${b("L")}${b("E")}${b("V")}</div>
+        </div>`;
+    })
+    .join("");
+}
+
+function setOfficialResult(idx, code) {
+  state.officialResults[idx] = state.officialResults[idx] === code ? "" : code;
+  renderAdminResults();
+  updateLiveIndicators();
+}
+
+function clearOfficialResults() {
+  state.officialResults = state.config.matches.map(() => "");
+  renderAdminResults();
+  updateLiveIndicators();
+}
+
+async function saveOfficialResults() {
+  const btn = document.getElementById("saveResultsBtn");
+  btn.textContent = "⏳ Guardando...";
+  if (state.cloudMode) {
+    try {
+      await postToCloud({
+        action: "updateResults",
+        pin: state.config.adminPin,
+        officialResults: state.officialResults
+      });
+    } catch (e) {
+      alert("Error al guardar en Google Sheets: " + e.message);
+    }
+  } else {
+    persistLocalFallback();
+  }
+  btn.textContent = "✅ ¡Guardado!";
+  setTimeout(() => (btn.textContent = "💾 Guardar resultados en vivo"), 1500);
+}
+
+function renderAdminPayments() {
+  const q = (document.getElementById("adminSearchEntry").value || "").trim().toLowerCase();
+  const paidCount = state.entries.filter((e) => e.paid).length;
+  document.getElementById("adminPaidSummary").textContent = `${paidCount} / ${state.entries.length} confirmados`;
+
+  const list = state.entries.filter((e) => !q || e.name.toLowerCase().includes(q) || String(e.num).includes(q));
+  document.getElementById("adminPaymentsList").innerHTML = list.length
+    ? list
+        .map(
+          (e) => `
+        <div class="official-row">
+          <div style="min-width:0;">
+            <div style="font-weight:900;" class="truncate">#${e.num || ""} · ${escapeHtml(e.name)}</div>
+            <div class="mono" style="font-size:11px; color:var(--muted);">${(e.picks || []).join(" ")}</div>
+          </div>
+          <button type="button" class="res-btn ${e.paid ? "active" : ""}" onclick="togglePaidEntry('${escapeHtml(e.id)}')">
+            ${e.paid ? "🎟️ Confirmado" : "⏳ Pendiente"}
+          </button>
+        </div>`
+        )
+        .join("")
+    : `<div class="help-text">Sin quinielas registradas todavía.</div>`;
+}
+
+async function togglePaidEntry(id) {
+  const entry = state.entries.find((e) => e.id === id);
+  if (!entry) return;
+  entry.paid = !entry.paid;
+  renderAdminPayments();
+
+  if (state.cloudMode) {
+    try {
+      await postToCloud({ action: "togglePaid", pin: state.config.adminPin, id, paid: entry.paid });
+    } catch (e) {
+      console.warn(e);
+    }
+  } else {
+    persistLocalFallback();
+  }
+}
+
+async function saveAdminConfig() {
+  const lines = document.getElementById("admMatches").value.split("\n").map((l) => l.trim()).filter(Boolean);
+  const parsed = [];
+  lines.forEach((line) => {
+    const [teamsPart, metaPart] = line.split("|");
+    const parts = (teamsPart || "").split(/\s+vs\.?\s+/i);
+    if (parts.length >= 2) {
+      parsed.push({ home: parts[0].trim(), away: parts[1].trim(), meta: (metaPart || "Partido").trim() });
+    }
+  });
+
+  state.config.subtitle = document.getElementById("admSubtitle").value.trim() || state.config.subtitle;
+  state.config.whatsapp = document.getElementById("admPhone").value.trim() || state.config.whatsapp;
+  state.config.prize1 = document.getElementById("admPrize1").value.trim() || state.config.prize1;
+  state.config.prize2 = document.getElementById("admPrize2").value.trim() || state.config.prize2;
+  state.config.cost = Math.max(1, parseInt(document.getElementById("admCost").value, 10) || 100);
+  state.config.bankInfo = document.getElementById("admBank").value.trim() || state.config.bankInfo;
+
+  if (parsed.length > 0) {
+    state.config.matches = parsed;
+    state.officialResults = parsed.map((_, i) => state.officialResults[i] || "");
+    state.currentPicks = {};
+  }
+
+  const btn = document.getElementById("saveConfigBtn");
+  btn.textContent = "⏳ Guardando...";
+  if (state.cloudMode) {
+    try {
+      await postToCloud({ action: "updateConfig", pin: state.config.adminPin, config: state.config });
+    } catch (e) {
+      alert("Error guardando configuración: " + e.message);
+    }
+  } else {
+    persistLocalFallback();
+  }
+  renderHeader();
+  renderMatches();
+  renderAdminResults();
+  btn.textContent = "✅ ¡Cambios guardados!";
+  setTimeout(() => (btn.textContent = "✅ Guardar cambios de la jornada"), 1800);
+}
+
+function copyConfigJs() {
+  const out = "window.QUINIEGOOOL_CONFIG = " + JSON.stringify(state.config, null, 2) + ";\n";
+  navigator.clipboard.writeText(out).then(() => alert("✅ config.js copiado al portapapeles."));
+}
+
+function exportCsv() {
+  const headers = ["Folio", "Apodo", ...state.config.matches.map((m, i) => `P${i + 1} ${m.home} vs ${m.away}`), "Clave", "Aciertos", "Confirmado"];
+  const rows = state.entries.map((e) => {
+    const s = scoreEntry(e);
+    return [e.num || "", `"${String(e.name).replace(/"/g, '""')}"`, ...(e.picks || []), (e.picks || []).join(""), s.hits, e.paid ? "SI" : "NO"].join(",");
+  });
+  const blob = new Blob(["\uFEFF" + headers.join(",") + "\n" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "quiniegoool_registros.csv";
+  a.click();
+}
+
+// ==================== INICIO ====================
+(function init() {
+  loadLocalFallbackData();
+  renderHeader();
+  renderMatches();
+  updateLiveIndicators();
+  updateCloudNotices();
+
+  if (window.location.hash === "#nolo") {
+    openAdminGate();
+  }
+  if ((state.config.apiUrl || "").trim()) {
+    refreshFromCloud(false);
+  }
+})();

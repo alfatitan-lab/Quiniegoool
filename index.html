@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#16a34a" />
+  <title>QUINIEGOOOL — Quiniela Oficial</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell stack-md">
+
+    <!-- Barra Superior -->
+    <header class="topbar">
+      <div class="brand-wrap">
+        <div class="brand-icon" aria-hidden="true">⚽</div>
+        <div>
+          <div id="topBrand" class="brand-title">QUINIEGOOOL</div>
+          <div id="topStatusSub" class="brand-sub">Fácil, clara y en vivo</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Secciones">
+        <button id="tabClient" type="button" class="tab-btn active" onclick="switchTab('client')">
+          📱 Llenar Quiniela
+        </button>
+        <button id="tabLive" type="button" class="tab-btn" onclick="switchTab('live')">
+          <span id="tabLiveDot" class="live-dot-wrap">
+            <span class="live-dot-ping"></span>
+            <span class="live-dot-core"></span>
+          </span>
+          <span>En Vivo</span>
+        </button>
+        <button id="tabAdmin" type="button" class="tab-btn hidden" onclick="switchTab('admin')">
+          🛠️ Nolo
+        </button>
+      </nav>
+    </header>
+
+    <!-- ==================== VISTA 1: LLENAR QUINIELA ==================== -->
+    <main id="viewClient" class="client-column stack-md">
+
+      <!-- Portada con Premios -->
+      <section class="card hero-card">
+        <div class="hero-banner">
+          <h1 id="hdrBrand">QUINIEGOOOL</h1>
+          <p id="hdrSubtitle"></p>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <div class="kpi-label">Costo</div>
+            <div id="hdrCost" class="kpi-value">$100</div>
+          </div>
+          <div class="kpi-box gold">
+            <div class="kpi-label">🥇 1er Lugar</div>
+            <div id="hdrPrize1" class="kpi-value">$5,000</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">🥈 2do Lugar</div>
+            <div id="hdrPrize2" class="kpi-value">$900</div>
+          </div>
+        </div>
+        <div class="hero-footer">
+          <span>✅ Solo sencilla (1 opción por partido)</span>
+          <button type="button" class="link-btn" onclick="toggleModal('payModal', true)">
+            💳 Cuenta para pagar
+          </button>
+        </div>
+      </section>
+
+      <!-- Barra de Progreso Fija -->
+      <section class="card progress-card" aria-live="polite">
+        <div class="progress-row">
+          <span id="progressLabel">Paso 1: Elige tus resultados</span>
+          <span id="progressCount" class="pill-count">0 / 11</span>
+        </div>
+        <div class="progress-track">
+          <div id="progressBar" class="progress-fill"></div>
+        </div>
+      </section>
+
+      <!-- Lista de Partidos -->
+      <section id="matchesContainer" class="stack-sm" aria-label="Partidos de la jornada"></section>
+
+      <!-- Paso 2: Apodo o Nombre -->
+      <section id="nameSection" class="card stack-md">
+        <div>
+          <label for="playerName" class="field-label">
+            Paso 2: Escribe tu nombre o apodo *
+          </label>
+          <input
+            id="playerName"
+            type="text"
+            class="text-input"
+            placeholder="Ej: El Cuaco, Lalo JC, Pobrepollo..."
+            autocomplete="nickname"
+            oninput="updateSummary()"
+          />
+          <p class="help-text">
+            Con este apodo aparecerás en la tabla y podrás seguir tus aciertos en vivo.
+          </p>
+        </div>
+
+        <div id="savedListWrap" class="hidden stack-sm" style="border-top:1px solid var(--border-soft); padding-top:12px;">
+          <div class="summary-row">
+            <strong style="font-size:14px;">Quinielas listas para enviar:</strong>
+            <button type="button" class="link-btn" style="color:var(--red);" onclick="clearSaved()">Borrar guardadas</button>
+          </div>
+          <div id="savedList" class="stack-sm"></div>
+        </div>
+
+        <button type="button" class="btn btn-dashed" onclick="saveAndAddAnother()">
+          ➕ Guardar esta y llenar otra quiniela (+$<span class="costText">100</span>)
+        </button>
+      </section>
+
+      <!-- Paso 3: Total y WhatsApp -->
+      <section class="card stack-sm">
+        <div class="summary-row">
+          <div>
+            <div style="font-size:12px; font-weight:800; color:var(--muted); text-transform:uppercase;">Total a pagar</div>
+            <div id="totalEntriesLabel" style="font-size:14px; font-weight:700; color:var(--muted);">1 quiniela</div>
+          </div>
+          <div id="totalAmountLabel" class="total-big">$100</div>
+        </div>
+
+        <div id="errorBanner" class="error-banner hidden" role="alert"></div>
+
+        <button id="sendBtn" type="button" class="btn btn-whatsapp" onclick="handleSendWhatsApp()">
+          📲 Enviar quiniela por WhatsApp
+        </button>
+
+        <div class="rules-box">
+          <p>🏆 <strong>Entrega de premios:</strong> <span id="ruleDelivery"></span></p>
+          <p>⚠️ <strong>Reglas:</strong> <span id="ruleGeneral"></span></p>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== VISTA 2: RESULTADOS EN VIVO ==================== -->
+    <section id="viewLive" class="hidden stack-md">
+
+      <!-- Marcadores Oficiales -->
+      <div class="card stack-sm">
+        <div class="summary-row" style="flex-wrap:wrap;">
+          <div class="stack-sm" style="gap:4px;">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+              <h2 style="margin:0; font-size:19px; font-weight:900;">Marcadores Oficiales</h2>
+              <span id="liveStatusPill" class="status-pill live">
+                <span class="live-dot-wrap"><span class="live-dot-ping"></span><span class="live-dot-core"></span></span>
+                EN VIVO · JORNADA EN CURSO
+              </span>
+            </div>
+            <div id="livePlayedSub" style="font-size:13px; color:var(--muted); font-weight:700;"></div>
+          </div>
+
+          <button id="refreshLiveBtn" type="button" class="btn btn-secondary" onclick="refreshFromCloud(true)">
+            🔄 Actualizar
+          </button>
+        </div>
+
+        <div id="cloudNotice" class="hidden" style="font-size:12px; font-weight:700; background:var(--amber-soft); border:1px solid var(--amber-border); color:var(--amber-text); padding:8px 11px; border-radius:12px;"></div>
+
+        <div id="officialStrip" class="grid-2"></div>
+      </div>
+
+      <!-- Revisa tu quiniela -->
+      <div class="card stack-sm" style="border-color: var(--emerald-border);">
+        <div>
+          <h3 style="margin:0; font-size:17px; font-weight:900;">🔎 Revisa tu quiniela (sin contraseñas)</h3>
+          <p class="help-text" style="margin-top:3px;">Busca o elige tu apodo para ver partido por partido cuáles llevas atinados.</p>
+        </div>
+
+        <div class="grid-2">
+          <input
+            id="liveSearch"
+            type="text"
+            class="text-input input-sm"
+            placeholder="Busca tu apodo (ej: JARDZ, LALO JC)..."
+            oninput="renderLiveView()"
+          />
+          <select id="livePlayerSelect" class="select-input input-sm" onchange="selectLiveEntry(this.value)"></select>
+        </div>
+
+        <div id="selectedEntryDetail" class="detail-box stack-sm"></div>
+      </div>
+
+      <!-- Tabla de Posiciones Top 10 -->
+      <div class="card stack-sm">
+        <div class="summary-row" style="flex-wrap:wrap;">
+          <div>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+              <h3 style="margin:0; font-size:17px; font-weight:900;">🏆 Tabla de Posiciones (Top 10)</h3>
+              <span id="leaderboardLiveBadge" class="status-pill live" style="padding:2px 9px;">
+                <span class="live-dot-wrap" style="width:8px; height:8px;"><span class="live-dot-ping"></span><span class="live-dot-core" style="width:8px; height:8px;"></span></span>
+                EN VIVO
+              </span>
+            </div>
+            <p id="leaderboardSubtitle" class="help-text"></p>
+          </div>
+          <span id="liveCountBadge" class="pill-count" style="background:#f1f5f9; color:var(--text); border-color:var(--border-soft);"></span>
+        </div>
+
+        <div id="leaderboardList" class="stack-sm"></div>
+
+        <button id="toggleAllBtn" type="button" class="btn btn-secondary hidden" style="width:100%;" onclick="toggleShowAllLeaderboard()"></button>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 3: PANEL PRIVADO DE NOLO ==================== -->
+    <section id="viewAdmin" class="hidden stack-md">
+      <div class="card stack-sm" style="border-color: var(--amber-border); background: var(--amber-soft);">
+        <div class="summary-row" style="flex-wrap:wrap;">
+          <div>
+            <h2 style="margin:0; font-size:18px; font-weight:900; color:var(--amber-text);">🛠️ Panel de Administración — Nolo</h2>
+            <p id="adminSyncHint" class="help-text" style="color:var(--amber-text);"></p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary" onclick="exportCsv()">📥 Descargar Excel (.csv)</button>
+            <button type="button" class="btn btn-dark" onclick="lockAdmin()">🔒 Cerrar panel</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="align-items:start;">
+        <!-- 1. Marcar resultados oficiales -->
+        <div class="card stack-sm">
+          <div>
+            <h3 style="margin:0; font-size:16px; font-weight:900;">1. Marcar resultados oficiales</h3>
+            <p class="help-text">Toca L, E o V conforme terminen los partidos y dale Guardar.</p>
+          </div>
+          <div id="adminResultsList" class="stack-sm"></div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary" style="flex:1;" onclick="clearOfficialResults()">Limpiar</button>
+            <button id="saveResultsBtn" type="button" class="btn btn-whatsapp" style="flex:2; padding:11px; font-size:14px;" onclick="saveOfficialResults()">
+              💾 Guardar resultados en vivo
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Boletos y Pagos -->
+        <div class="card stack-sm">
+          <div class="summary-row">
+            <div>
+              <h3 style="margin:0; font-size:16px; font-weight:900;">2. Confirmar boletos</h3>
+              <p class="help-text">Marca quién ya pagó sus $<span class="costText">100</span>.</p>
+            </div>
+            <span id="adminPaidSummary" class="tag tag-win"></span>
+          </div>
+          <input id="adminSearchEntry" type="text" class="text-input input-sm" placeholder="Buscar apodo..." oninput="renderAdminPayments()" />
+          <div id="adminPaymentsList" class="stack-sm" style="max-height:360px; overflow-y:auto;"></div>
+        </div>
+      </div>
+
+      <!-- 3. Nueva Jornada / Editar Partidos -->
+      <div class="card stack-sm">
+        <div>
+          <h3 style="margin:0; font-size:16px; font-weight:900;">3. Editar partidos y datos de la jornada</h3>
+          <p class="help-text">Cambia aquí los partidos cada semana (1 por renglón: <code>Local vs Visitante | Horario</code>).</p>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label class="help-text" style="margin-bottom:4px;">Título / Fechas</label>
+            <input id="admSubtitle" type="text" class="text-input input-sm" />
+          </div>
+          <div>
+            <label class="help-text" style="margin-bottom:4px;">WhatsApp Nolo (con 52)</label>
+            <input id="admPhone" type="text" class="text-input input-sm mono" />
+          </div>
+          <div>
+            <label class="help-text" style="margin-bottom:4px;">Premio 1er Lugar</label>
+            <input id="admPrize1" type="text" class="text-input input-sm" />
+          </div>
+          <div>
+            <label class="help-text" style="margin-bottom:4px;">Premio 2do Lugar</label>
+            <input id="admPrize2" type="text" class="text-input input-sm" />
+          </div>
+          <div>
+            <label class="help-text" style="margin-bottom:4px;">Costo ($ MXN)</label>
+            <input id="admCost" type="number" class="text-input input-sm mono" />
+          </div>
+          <div>
+            <label class="help-text" style="margin-bottom:4px;">Datos de transferencia</label>
+            <input id="admBank" type="text" class="text-input input-sm" />
+          </div>
+        </div>
+
+        <div>
+          <label class="help-text" style="margin-bottom:4px;">Partidos de la semana:</label>
+          <textarea id="admMatches" rows="11" class="textarea-input input-sm mono"></textarea>
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="saveConfigBtn" type="button" class="btn btn-dark" style="flex:1;" onclick="saveAdminConfig()">
+            ✅ Guardar cambios de la jornada
+          </button>
+          <button type="button" class="btn btn-secondary" onclick="copyConfigJs()">
+            📋 Copiar config.js
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pie discreto para acceso de Nolo -->
+    <footer class="footer-admin">
+      QUINIEGOOOL · <button type="button" class="link-btn" style="color:#64748b; font-size:12px;" onclick="openAdminGate()">Acceso Nolo</button>
+    </footer>
+  </div>
+
+  <!-- Modal Datos de Pago -->
+  <div id="payModal" class="modal-backdrop hidden" onclick="if(event.target===this) toggleModal('payModal', false)">
+    <div class="modal-box stack-sm">
+      <div class="modal-head">
+        <h3>💳 Datos para pagar</h3>
+        <button type="button" class="close-btn" onclick="toggleModal('payModal', false)">✕</button>
+      </div>
+      <div class="detail-box stack-sm">
+        <div style="font-size:12px; font-weight:800; color:var(--muted);">Transferencia o depósito:</div>
+        <div id="payBankText" style="font-size:16px; font-weight:900; word-break:break-word;"></div>
+        <button id="copyBankBtn" type="button" class="btn btn-whatsapp" style="padding:11px; font-size:14px;" onclick="copyBank()">
+          📋 Copiar número de tarjeta
+        </button>
+      </div>
+      <p class="help-text">
+        Envía tu comprobante en el mismo chat de WhatsApp con Nolo. Quiniela no pagada no participa en premio.
+      </p>
+    </div>
+  </div>
+
+  <!-- Modal Confirmación WhatsApp -->
+  <div id="waModal" class="modal-backdrop hidden" onclick="if(event.target===this) toggleModal('waModal', false)">
+    <div class="modal-box stack-sm">
+      <div class="modal-head">
+        <h3>✅ ¡Quiniela lista!</h3>
+        <button type="button" class="close-btn" onclick="toggleModal('waModal', false)">✕</button>
+      </div>
+      <div id="waSaveStatus" style="font-size:13px; font-weight:700; background:var(--emerald-soft); border:1.5px solid var(--emerald-border); color:#14532d; padding:10px 12px; border-radius:14px;"></div>
+      <pre id="waPreviewText" class="wa-pre mono"></pre>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a id="waDirectLink" href="#" target="_blank" rel="noopener" class="btn btn-whatsapp" style="flex:1; padding:13px; font-size:15px;">
+          📲 Abrir WhatsApp
+        </a>
+        <button type="button" class="btn btn-secondary" onclick="goToLiveFromModal()">
+          🔴 Ver En Vivo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal PIN de Nolo -->
+  <div id="pinModal" class="modal-backdrop hidden" onclick="if(event.target===this) toggleModal('pinModal', false)">
+    <div class="modal-box stack-sm" style="max-width:340px;">
+      <div class="modal-head">
+        <h3>🔐 Acceso Nolo</h3>
+        <button type="button" class="close-btn" onclick="toggleModal('pinModal', false)">✕</button>
+      </div>
+      <p class="help-text">Ingresa el PIN de administrador para actualizar marcadores o partidos.</p>
+      <input id="pinInput" type="password" inputmode="numeric" class="text-input" placeholder="PIN" onkeydown="if(event.key==='Enter') verifyPin()" />
+      <div id="pinError" class="error-banner hidden">PIN incorrecto.</div>
+      <button type="button" class="btn btn-dark" style="width:100%;" onclick="verifyPin()">Entrar al panel</button>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="crests.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
