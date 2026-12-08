@@ -315,13 +315,20 @@
         <h3>💳 Datos para pagar</h3>
         <button type="button" class="close-btn" onclick="toggleModal('payModal', false)">✕</button>
       </div>
-      <div class="detail-box stack-sm">
-        <div style="font-size:12px; font-weight:800; color:var(--muted);">Transferencia o depósito:</div>
-        <div id="payBankText" style="font-size:16px; font-weight:900; word-break:break-word;"></div>
-        <button id="copyBankBtn" type="button" class="btn btn-whatsapp" style="padding:11px; font-size:14px;" onclick="copyBank()">
-          📋 Copiar número de tarjeta
-        </button>
+      <div class="bbva-card stack-sm">
+        <div class="bbva-head">
+          <svg viewBox="0 0 110 32" width="84" height="24" aria-label="BBVA">
+            <text x="0" y="25" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="28" letter-spacing="2" fill="#ffffff">BBVA</text>
+          </svg>
+          <span class="bbva-pill">Cuenta de Nolo</span>
+        </div>
+        <div class="bbva-chip" aria-hidden="true"></div>
+        <div style="font-size:11px; text-transform:uppercase; letter-spacing:0.08em; opacity:0.8; font-weight:700;">Número de tarjeta para transferencia / depósito</div>
+        <div id="payBankText" class="bbva-number mono"></div>
       </div>
+      <button id="copyBankBtn" type="button" class="btn btn-whatsapp" style="padding:13px; font-size:15px;" onclick="copyBank()">
+        📋 Copiar número de tarjeta
+      </button>
       <p class="help-text">
         Envía tu comprobante en el mismo chat de WhatsApp con Nolo. Quiniela no pagada no participa en premio.
       </p>

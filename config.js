@@ -15,7 +15,7 @@ window.QUINIEGOOOL_CONFIG = {
   // Pega aquí la URL de tu Google Apps Script Web App (ver README.md) para activar
   // guardado automático en Google Sheets + resultados en vivo para todos los celulares.
   // Si lo dejas vacío "", la página funciona en modo WhatsApp directo + demostración local.
-  apiUrl: "",
+  apiUrl: "https://script.google.com/macros/s/AKfycbwylvCnRFtk8vkRQ_zM6g5wXnPlYCxeOqaCh88L-ql8KlCsK7f4VKcB6byufi2vNpK2/exec",
 
   // PIN sencillo para abrir el Panel de Nolo (al pie de página o entrando con #nolo)
   adminPin: "2026",
