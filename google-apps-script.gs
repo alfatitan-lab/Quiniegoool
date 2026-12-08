@@ -117,6 +117,14 @@ function doPost(e) {
     const { shEntries, shConfig } = getOrInitSheets();
 
     if (action === "submit") {
+      const map = readConfigMap(shConfig);
+      try {
+        const cfg = map.config ? JSON.parse(map.config) : null;
+        if (cfg && cfg.closed) {
+          return jsonOut({ ok: false, error: "La quiniela ya está cerrada." });
+        }
+      } catch (_) {}
+
       const incoming = Array.isArray(body.entries) ? body.entries : [];
       if (incoming.length === 0) return jsonOut({ ok: false, error: "Sin quinielas" });
 

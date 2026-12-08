@@ -888,3 +888,146 @@ html, body {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Estado: Quiniela Cerrada (simplicidad y elegancia) */
+.closed-card {
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border: 2px solid var(--border);
+  text-align: center;
+  padding: 22px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.closed-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  background: #f1f5f9;
+  border: 1.5px solid var(--border);
+  color: #334155;
+}
+
+.closed-title {
+  margin: 2px 0 0;
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+
+.closed-desc {
+  margin: 0;
+  max-width: 360px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.closed-cta {
+  margin-top: 6px;
+  padding: 14px 18px;
+  font-size: 16px;
+}
+
+.matches-closed .match-card {
+  opacity: 0.72;
+}
+
+.pick-btn:disabled {
+  cursor: not-allowed;
+  background: #f1f5f9;
+  border-color: var(--border-soft);
+  color: var(--muted);
+  box-shadow: none;
+  transform: none;
+}
+
+.pick-btn:disabled:hover {
+  background: #f1f5f9;
+  border-color: var(--border-soft);
+}
+
+.text-input:disabled {
+  cursor: not-allowed;
+  background: #f1f5f9;
+  color: var(--muted);
+  opacity: 0.75;
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  background: #cbd5e1;
+  color: #475569;
+  box-shadow: none;
+  transform: none;
+}
+
+.btn:disabled:hover {
+  background: #cbd5e1;
+}
+
+.closed-admin-card {
+  border-color: var(--border);
+}
+
+.status-pill.open {
+  background: #dcfce7;
+  border: 1.5px solid var(--emerald-border);
+  color: #166534;
+}
+
+.status-pill.closed {
+  background: #f1f5f9;
+  border: 1.5px solid var(--border);
+  color: #334155;
+}
+
+.close-time-strip {
+  margin: 0 14px 12px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--subtle);
+  border: 1.5px solid var(--border-soft);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.closed-time {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  color: #334155;
+  background: #f1f5f9;
+  border: 1px solid var(--border-soft);
+  padding: 5px 12px;
+  border-radius: 999px;
+}
+
+.close-schedule-box {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.close-schedule-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.close-schedule-row .text-input {
+  flex: 1;
+  min-width: 200px;
+}

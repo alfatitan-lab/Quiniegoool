@@ -16,6 +16,11 @@ window.QUINIEGOOOL_CONFIG = {
   jornadaId: "2026-12-mediasemana",
   jornadaStartedAt: 1796751900000,
 
+  // Cierre de quiniela (true = inhabilita selección y envío; Nolo puede abrir/cerrar desde #nolo)
+  closed: true,
+  // Día y hora límite de cierre (formato YYYY-MM-DDTHH:mm, editable desde #nolo)
+  closeAt: "",
+
   // Pega aquí la URL de tu Google Apps Script Web App (ver README.md) para activar
   // guardado automático en Google Sheets + resultados en vivo para todos los celulares.
   // Si lo dejas vacío "", la página funciona en modo WhatsApp directo + demostración local.
