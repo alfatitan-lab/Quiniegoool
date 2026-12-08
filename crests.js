@@ -63,7 +63,7 @@ window.getTeamCrestSvg = function (teamName) {
   if (k.includes("barcelona")) {
     return shield(`<rect width="20" height="18" fill="#fff"/><rect x="8.5" width="3" height="18" fill="#dc2626"/><rect y="7.5" width="20" height="3" fill="#dc2626"/><rect x="20" width="20" height="18" fill="#facc15"/><rect x="24" width="3" height="18" fill="#dc2626"/><rect x="30" width="3" height="18" fill="#dc2626"/><rect y="18" width="40" height="5" fill="#facc15"/><rect y="23" width="40" height="21" fill="#1d4ed8"/><rect x="9" y="23" width="6" height="21" fill="#b91c1c"/><rect x="25" y="23" width="6" height="21" fill="#b91c1c"/>`, "#ca8a04");
   }
-  if (k.includes("atlético") || k.includes("atletico") || k.includes("atlet")) {
+  if (k.includes("atlético") || k.includes("atletico") || k.includes("atlet") || k.includes("alt madrid")) {
     return shield(`<rect width="40" height="44" fill="#fff"/><rect x="4" width="6.5" height="44" fill="#dc2626"/><rect x="16.8" width="6.5" height="44" fill="#dc2626"/><rect x="29.5" width="6.5" height="44" fill="#dc2626"/><polygon points="0,0 25,0 0,24" fill="#1e3a8a"/><text x="8.5" y="13" text-anchor="middle" font-size="8" font-weight="900" fill="#fff" font-family="sans-serif">★</text>`, "#1e3a8a");
   }
   if (k.includes("betis")) {
@@ -113,11 +113,43 @@ window.getTeamCrestSvg = function (teamName) {
   if (k.includes("newcastle")) {
     return shield(`<rect width="40" height="44" fill="#fff"/><rect x="5" width="6.5" height="44" fill="#0f172a"/><rect x="16.8" width="6.5" height="44" fill="#0f172a"/><rect x="28.5" width="6.5" height="44" fill="#0f172a"/><rect y="15" width="40" height="11" fill="#0f172a"/><text x="20" y="23.5" text-anchor="middle" font-size="8.5" font-weight="900" fill="#facc15" font-family="sans-serif">NEW</text>`, "#0f172a");
   }
-  if (k.includes("united")) {
+  if (k.includes("united") || k.includes("manch unite")) {
     return shield(`<rect width="40" height="44" fill="#dc2626"/><rect width="40" height="12" fill="#facc15"/><text x="20" y="9.5" text-anchor="middle" font-size="8" font-weight="900" fill="#b91c1c" font-family="sans-serif">MUFC</text><text x="20" y="29" text-anchor="middle" font-size="12" font-weight="900" fill="#facc15" font-family="sans-serif">🔱</text>`, "#991b1b");
   }
   if (k.includes("tottenham")) {
     return shield(`<rect width="40" height="44" fill="#fff"/><rect y="28" width="40" height="16" fill="#0f2957"/><text x="20" y="22" text-anchor="middle" font-size="10.5" font-weight="900" fill="#0f2957" font-family="sans-serif">TOT</text>`, "#0f2957");
+  }
+
+  // Europa / Internacional (Media Semana)
+  if (k.includes("palmeiras")) {
+    return circle(`<circle cx="20" cy="20" r="18" fill="#006437"/><circle cx="20" cy="20" r="13.5" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="20" cy="20" r="10.5" fill="#047857"/><text x="20" y="12.5" text-anchor="middle" font-size="6.5" font-weight="900" fill="#fff" font-family="sans-serif">★</text><text x="20" y="25" text-anchor="middle" font-size="11.5" font-weight="900" fill="#fff" font-family="sans-serif">SEP</text>`, "#004d2a");
+  }
+  if (k.includes("psg") || k.includes("paris")) {
+    return circle(`<circle cx="20" cy="20" r="18" fill="#004170"/><circle cx="20" cy="20" r="13" fill="none" stroke="#fff" stroke-width="1.4"/><path d="M20 9 L26 27 L22.5 27 L20 19 L17.5 27 L14 27 Z" fill="#da291c"/><rect x="15.5" y="21.5" width="9" height="2" fill="#da291c"/><text x="20" y="34" text-anchor="middle" font-size="7.5" font-weight="900" fill="#fff" font-family="sans-serif">PSG</text>`, "#002b4c");
+  }
+  if (k.includes("napoli")) {
+    return circle(`<circle cx="20" cy="20" r="18" fill="#003c82"/><circle cx="20" cy="20" r="13.5" fill="#009fe3"/><text x="20" y="26.5" text-anchor="middle" font-size="18" font-weight="900" fill="#fff" font-family="sans-serif">N</text>`, "#002a5c");
+  }
+  if (k.includes("bruja") || k.includes("brugge")) {
+    return shield(`<rect width="40" height="44" fill="#0f172a"/><rect x="5" width="7" height="44" fill="#0066b3"/><rect x="16.5" width="7" height="44" fill="#0066b3"/><rect x="28" width="7" height="44" fill="#0066b3"/><rect width="40" height="10" fill="#facc15"/><text x="20" y="8.5" text-anchor="middle" font-size="7.5" font-weight="900" fill="#0f172a" font-family="sans-serif">♛</text><rect y="15" width="40" height="11" fill="#0f172a" opacity="0.9"/><text x="20" y="23.5" text-anchor="middle" font-size="8.5" font-weight="900" fill="#fff" font-family="sans-serif">FCB</text>`, "#0f172a");
+  }
+  if (k.includes("leipzig") || k.includes("leibzig")) {
+    return shield(`<rect width="40" height="44" fill="#fff"/><rect width="40" height="12" fill="#dd0741"/><text x="20" y="9.5" text-anchor="middle" font-size="8" font-weight="900" fill="#fff" font-family="sans-serif">RBL</text><circle cx="20" cy="23" r="6.5" fill="#facc15"/><path d="M8 23 L16 20 L15 26 Z" fill="#dd0741"/><path d="M32 23 L24 20 L25 26 Z" fill="#dd0741"/>`, "#b91c1c");
+  }
+  if (k.includes("como")) {
+    return shield(`<rect width="40" height="44" fill="#0057a8"/><path d="M0 24 Q10 19 20 24 T40 24 L40 31 Q30 26 20 31 T0 31 Z" fill="#fff"/><text x="20" y="18" text-anchor="middle" font-size="8.5" font-weight="900" fill="#fff" font-family="sans-serif">COMO</text><text x="20" y="38" text-anchor="middle" font-size="7" font-weight="900" fill="#facc15" font-family="sans-serif">1907</text>`, "#003d7a");
+  }
+  if (k.includes("borussia") || k.includes("dortmund")) {
+    return circle(`<circle cx="20" cy="20" r="18" fill="#fde100"/><circle cx="20" cy="20" r="14.5" fill="none" stroke="#111827" stroke-width="1.8"/><text x="20" y="20" text-anchor="middle" font-size="11" font-weight="900" fill="#111827" font-family="sans-serif">BVB</text><text x="20" y="30" text-anchor="middle" font-size="8.5" font-weight="900" fill="#111827" font-family="sans-serif">09</text>`, "#111827");
+  }
+  if (k.includes("inter")) {
+    return circle(`<circle cx="20" cy="20" r="18" fill="#111827"/><circle cx="20" cy="20" r="14" fill="#010e80"/><circle cx="20" cy="20" r="11.5" fill="none" stroke="#fff" stroke-width="1.4"/><text x="20" y="24.5" text-anchor="middle" font-size="12.5" font-weight="900" fill="#fff" font-family="sans-serif">IM</text>`, "#111827");
+  }
+  if (k.includes("porto")) {
+    return shield(`<rect width="40" height="44" fill="#fff"/><rect x="4" width="7" height="44" fill="#00428c"/><rect x="16.5" width="7" height="44" fill="#00428c"/><rect x="29" width="7" height="44" fill="#00428c"/><rect width="40" height="10" fill="#facc15"/><text x="20" y="8.5" text-anchor="middle" font-size="7.5" font-weight="900" fill="#00428c" font-family="sans-serif">♛</text><rect y="15" width="40" height="11" fill="#00428c"/><text x="20" y="23.5" text-anchor="middle" font-size="8.5" font-weight="900" fill="#fff" font-family="sans-serif">FCP</text>`, "#003066");
+  }
+  if (k.includes("psv")) {
+    return shield(`<rect width="40" height="44" fill="#fff"/><rect x="4" width="6.5" height="44" fill="#ed1c24"/><rect x="16.8" width="6.5" height="44" fill="#ed1c24"/><rect x="29.5" width="6.5" height="44" fill="#ed1c24"/><rect y="14" width="40" height="12" fill="#facc15"/><text x="20" y="23.5" text-anchor="middle" font-size="10.5" font-weight="900" fill="#111827" font-family="sans-serif">PSV</text>`, "#b91c1c");
   }
 
   // Escudo automático para cualquier equipo nuevo que agregue Nolo en el futuro

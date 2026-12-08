@@ -57,7 +57,7 @@
           </div>
           <div class="kpi-box">
             <div class="kpi-label">🥈 2do Lugar</div>
-            <div id="hdrPrize2" class="kpi-value">$900</div>
+            <div id="hdrPrize2" class="kpi-value">$800</div>
           </div>
         </div>
         <div class="hero-footer">
@@ -100,18 +100,6 @@
             Con este apodo aparecerás en la tabla y podrás seguir tus aciertos en vivo.
           </p>
         </div>
-
-        <div id="savedListWrap" class="hidden stack-sm" style="border-top:1px solid var(--border-soft); padding-top:12px;">
-          <div class="summary-row">
-            <strong style="font-size:14px;">Quinielas listas para enviar:</strong>
-            <button type="button" class="link-btn" style="color:var(--red);" onclick="clearSaved()">Borrar guardadas</button>
-          </div>
-          <div id="savedList" class="stack-sm"></div>
-        </div>
-
-        <button type="button" class="btn btn-dashed" onclick="saveAndAddAnother()">
-          ➕ Guardar esta y llenar otra quiniela (+$<span class="costText">100</span>)
-        </button>
       </section>
 
       <!-- Paso 3: Total y WhatsApp -->
@@ -182,7 +170,7 @@
           <select id="livePlayerSelect" class="select-input input-sm" onchange="selectLiveEntry(this.value)"></select>
         </div>
 
-        <div id="selectedEntryDetail" class="detail-box stack-sm"></div>
+        <div id="selectedEntryDetail" class="detail-box stack-sm hidden"></div>
       </div>
 
       <!-- Tabla de Posiciones Top 10 -->

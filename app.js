@@ -13,27 +13,81 @@ let state = {
   officialResults: [],
   entries: [],
   currentPicks: {},
-  savedEntries: [],
   selectedLiveId: null,
   showAllLeaderboard: false,
   adminUnlocked: false,
-  cloudMode: false
+  cloudMode: false,
+  cloudConfigSynced: false
 };
+
+function getEntryTimestamp(entry) {
+  const m = /^q-(\d+)-/.exec(String((entry && entry.id) || ""));
+  if (m) return Number(m[1]) || 0;
+  if (entry && entry.createdTs) return Number(entry.createdTs) || 0;
+  if (entry && entry.createdAt) {
+    const t = Date.parse(String(entry.createdAt).replace(" ", "T"));
+    if (!Number.isNaN(t)) return t;
+  }
+  return 0;
+}
+
+function buildMergedEntries(extraEntries) {
+  const base = window.QUINIEGOOOL_CONFIG || {};
+  const seed = Array.isArray(base.seedEntries) ? base.seedEntries : [];
+  const paidMap = (state.config && state.config.seedPaidMap) || {};
+  const startedAt = Number(state.config.jornadaStartedAt || base.jornadaStartedAt || 0);
+
+  const seedMapped = seed.map((s) => ({
+    ...s,
+    paid: Object.prototype.hasOwnProperty.call(paidMap, s.id) ? !!paidMap[s.id] : !!s.paid
+  }));
+
+  const incoming = Array.isArray(extraEntries) ? extraEntries : [];
+  const filteredNew = incoming.filter((e) => {
+    if (!e || String(e.id || "").startsWith("seed-")) return false;
+    if (!startedAt) return true;
+    return getEntryTimestamp(e) >= startedAt;
+  });
+
+  const renumberedNew = filteredNew.map((e, i) => ({
+    ...e,
+    num: seedMapped.length + i + 1
+  }));
+
+  return [...seedMapped, ...renumberedNew];
+}
+
+function stripSeedFromConfig(cfg) {
+  const copy = JSON.parse(JSON.stringify(cfg || {}));
+  delete copy.seedEntries;
+  delete copy.apiUrl;
+  delete copy.adminPin;
+  return copy;
+}
 
 function loadInitialConfig() {
   const base = JSON.parse(JSON.stringify(window.QUINIEGOOOL_CONFIG));
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.config) || "null");
-    if (saved && Array.isArray(saved.matches) && saved.matches.length > 0 && !base.apiUrl) {
-      return { ...base, ...saved };
+    if (
+      saved &&
+      Array.isArray(saved.matches) &&
+      saved.matches.length > 0 &&
+      !base.apiUrl &&
+      saved.jornadaId === base.jornadaId
+    ) {
+      return { ...base, ...saved, seedEntries: base.seedEntries, jornadaStartedAt: base.jornadaStartedAt };
     }
   } catch (_) {}
   return base;
 }
 
 function loadLocalFallbackData() {
+  const base = window.QUINIEGOOOL_CONFIG || {};
   try {
-    const res = JSON.parse(localStorage.getItem(STORAGE_KEYS.results) || "null");
+    const savedCfg = JSON.parse(localStorage.getItem(STORAGE_KEYS.config) || "null");
+    const sameJornada = savedCfg && savedCfg.jornadaId === base.jornadaId;
+    const res = sameJornada ? JSON.parse(localStorage.getItem(STORAGE_KEYS.results) || "null") : null;
     state.officialResults = Array.isArray(res) && res.length === state.config.matches.length
       ? res
       : state.config.matches.map((_, i) => (state.config.initialOfficialResults || [])[i] || "");
@@ -43,9 +97,9 @@ function loadLocalFallbackData() {
 
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.entries) || "null");
-    state.entries = Array.isArray(saved) ? saved : [];
+    state.entries = buildMergedEntries(Array.isArray(saved) ? saved : []);
   } catch (_) {
-    state.entries = [];
+    state.entries = buildMergedEntries([]);
   }
 }
 
@@ -113,14 +167,29 @@ async function refreshFromCloud(showFeedback) {
     const data = await res.json();
     if (data && data.ok) {
       state.cloudMode = true;
-      if (data.config && Array.isArray(data.config.matches) && data.config.matches.length > 0) {
-        state.config = { ...state.config, ...data.config, apiUrl };
+      const base = window.QUINIEGOOOL_CONFIG || {};
+      const cloudMatchesJornada = Boolean(
+        data.config &&
+        (!base.jornadaId || data.config.jornadaId === base.jornadaId)
+      );
+      state.cloudConfigSynced = cloudMatchesJornada;
+
+      if (cloudMatchesJornada && Array.isArray(data.config.matches) && data.config.matches.length > 0) {
+        state.config = {
+          ...state.config,
+          ...data.config,
+          apiUrl,
+          seedEntries: base.seedEntries,
+          jornadaStartedAt: base.jornadaStartedAt
+        };
       }
-      if (Array.isArray(data.officialResults)) {
+      if (cloudMatchesJornada && Array.isArray(data.officialResults)) {
         state.officialResults = state.config.matches.map((_, i) => data.officialResults[i] || "");
+      } else if (!cloudMatchesJornada) {
+        state.officialResults = state.config.matches.map((_, i) => (base.initialOfficialResults || [])[i] || "");
       }
       if (Array.isArray(data.entries)) {
-        state.entries = data.entries;
+        state.entries = buildMergedEntries(data.entries);
       }
       renderHeader();
       renderMatches();
@@ -247,32 +316,9 @@ function updateProgress() {
 }
 
 function updateSummary() {
-  const hasCurrent = Object.keys(state.currentPicks).length > 0;
-  const count = state.savedEntries.length + (state.savedEntries.length === 0 || hasCurrent ? 1 : 0);
-  const total = count * state.config.cost;
-
-  document.getElementById("totalEntriesLabel").textContent = count === 1 ? "1 quiniela" : `${count} quinielas`;
+  const total = state.config.cost;
+  document.getElementById("totalEntriesLabel").textContent = "1 quiniela";
   document.getElementById("totalAmountLabel").textContent = "$" + total.toLocaleString("es-MX");
-
-  const wrap = document.getElementById("savedListWrap");
-  const list = document.getElementById("savedList");
-  if (state.savedEntries.length === 0) {
-    wrap.classList.add("hidden");
-  } else {
-    wrap.classList.remove("hidden");
-    list.innerHTML = state.savedEntries
-      .map(
-        (e, i) => `
-        <div class="saved-item">
-          <div style="min-width:0;">
-            <div style="font-weight:900;" class="truncate">#${i + 1} · ${escapeHtml(e.name)}</div>
-            <div class="mono" style="color:var(--muted); letter-spacing:0.08em;">${e.picks.join(" ")}</div>
-          </div>
-          <button type="button" class="link-btn" style="color:var(--red);" onclick="removeSaved(${i})">Quitar</button>
-        </div>`
-      )
-      .join("");
-  }
 }
 
 function validateCurrent() {
@@ -299,27 +345,6 @@ function validateCurrent() {
   return true;
 }
 
-function saveAndAddAnother() {
-  hideError();
-  if (!validateCurrent()) return;
-  const name = document.getElementById("playerName").value.trim();
-  const picks = state.config.matches.map((_, i) => state.currentPicks[i]);
-  state.savedEntries.push({ name, picks });
-  state.currentPicks = {};
-  renderMatches();
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
-
-function removeSaved(i) {
-  state.savedEntries.splice(i, 1);
-  updateSummary();
-}
-
-function clearSaved() {
-  state.savedEntries = [];
-  updateSummary();
-}
-
 function buildWhatsAppMessage(entries) {
   const c = state.config;
   const lines = [`⚽ *${c.brand}*`, c.subtitle, "────────────────"];
@@ -343,23 +368,21 @@ function buildWhatsAppMessage(entries) {
 
 async function handleSendWhatsApp() {
   hideError();
-  const allEntries = [...state.savedEntries];
-  const hasCurrent = Object.keys(state.currentPicks).length > 0;
+  if (!validateCurrent()) return;
 
-  if (state.savedEntries.length === 0 || hasCurrent) {
-    if (!validateCurrent()) return;
-    const name = document.getElementById("playerName").value.trim();
-    allEntries.push({
+  const name = document.getElementById("playerName").value.trim();
+  const allEntries = [
+    {
       name,
       picks: state.config.matches.map((_, i) => state.currentPicks[i])
-    });
-  }
+    }
+  ];
 
   const sendBtn = document.getElementById("sendBtn");
   sendBtn.disabled = true;
   sendBtn.textContent = "⏳ Registrando quiniela...";
 
-  const lastNick = allEntries[allEntries.length - 1].name.toUpperCase();
+  const lastNick = name.toUpperCase();
   try { localStorage.setItem(STORAGE_KEYS.myNick, lastNick); } catch (_) {}
 
   let cloudSaved = false;
@@ -368,8 +391,7 @@ async function handleSendWhatsApp() {
       const resp = await postToCloud({ action: "submit", entries: allEntries });
       if (resp && resp.ok) {
         cloudSaved = true;
-        if (Array.isArray(resp.entries)) state.entries = resp.entries;
-        if (resp.lastId) state.selectedLiveId = resp.lastId;
+        if (Array.isArray(resp.entries)) state.entries = buildMergedEntries(resp.entries);
       }
     } catch (err) {
       console.warn("Error guardando en nube:", err);
@@ -379,15 +401,16 @@ async function handleSendWhatsApp() {
   if (!cloudSaved) {
     allEntries.forEach((e) => {
       const nextNum = state.entries.reduce((max, x) => Math.max(max, Number(x.num) || 0), 0) + 1;
-      const newId = "loc-" + Date.now() + "-" + Math.floor(Math.random() * 1000);
+      const nowMs = Date.now();
+      const newId = "loc-" + nowMs + "-" + Math.floor(Math.random() * 1000);
       state.entries.push({
         id: newId,
         num: nextNum,
+        createdTs: nowMs,
         name: e.name.toUpperCase(),
         picks: e.picks,
         paid: false
       });
-      state.selectedLiveId = newId;
     });
     persistLocalFallback();
   }
@@ -401,7 +424,6 @@ async function handleSendWhatsApp() {
     : "✅ Quiniela lista para enviar al WhatsApp de Nolo (y guardada en tu teléfono para revisar en vivo).";
 
   state.currentPicks = {};
-  state.savedEntries = [];
   renderMatches();
   updateLiveIndicators();
 
@@ -514,20 +536,13 @@ function renderLiveView() {
   const firstScore = uniqueScores[0] ?? -1;
   const secondScore = uniqueScores[1] ?? -1;
 
-  // Auto-seleccionar apodo guardado del usuario si aún no hay selección
-  if (!state.selectedLiveId && ranked.length > 0) {
-    let remembered = "";
-    try { remembered = (localStorage.getItem(STORAGE_KEYS.myNick) || "").toUpperCase(); } catch (_) {}
-    const mine = remembered ? ranked.find((r) => r.name.toUpperCase() === remembered) : null;
-    state.selectedLiveId = (mine || ranked[0]).id;
-  }
-
   const sel = document.getElementById("livePlayerSelect");
   const detailBox = document.getElementById("selectedEntryDetail");
 
   if (ranked.length === 0) {
     sel.innerHTML = `<option value="">Aún no hay quinielas registradas</option>`;
-    detailBox.innerHTML = `<div class="help-text">Cuando se registren quinielas aparecerán aquí para consultar sus aciertos en vivo.</div>`;
+    detailBox.classList.add("hidden");
+    detailBox.innerHTML = "";
     document.getElementById("liveCountBadge").textContent = "0 quinielas";
     document.getElementById("leaderboardSubtitle").textContent = "Aún no hay registros en esta jornada.";
     document.getElementById("leaderboardList").innerHTML = "";
@@ -535,18 +550,37 @@ function renderLiveView() {
     return;
   }
 
-  sel.innerHTML = ranked
-    .map((e) => `<option value="${escapeHtml(e.id)}" ${e.id === state.selectedLiveId ? "selected" : ""}>#${e.num || ""} ${escapeHtml(e.name)} (${e.hits} aciertos)</option>`)
-    .join("");
+  const query = (document.getElementById("liveSearch").value || "").trim().toLowerCase();
+  const filtered = query ? ranked.filter((e) => e.name.toLowerCase().includes(query) || String(e.num).includes(query)) : ranked;
+  const selectOptions = query ? filtered : ranked;
+  const placeholderText = query
+    ? selectOptions.length > 0
+      ? `— ${selectOptions.length} coincidencia${selectOptions.length === 1 ? "" : "s"}, elige tu apodo —`
+      : "— Sin coincidencias —"
+    : "— Selecciona tu apodo —";
 
-  const active = ranked.find((e) => e.id === state.selectedLiveId) || ranked[0];
-  const tier = active.hits === firstScore ? 1 : active.hits === secondScore ? 2 : ranked.findIndex((x) => x.id === active.id) + 1;
-  const maxPts = active.hits + remainingCount;
+  sel.innerHTML =
+    `<option value="" ${!state.selectedLiveId ? "selected" : ""}>${placeholderText}</option>` +
+    selectOptions
+      .map((e) => `<option value="${escapeHtml(e.id)}" ${e.id === state.selectedLiveId ? "selected" : ""}>#${e.num || ""} ${escapeHtml(e.name)} (${e.hits} aciertos)</option>`)
+      .join("");
 
-  detailBox.innerHTML = `
+  const active = state.selectedLiveId ? ranked.find((e) => e.id === state.selectedLiveId) : null;
+
+  if (!active) {
+    detailBox.classList.add("hidden");
+    detailBox.innerHTML = "";
+  } else {
+    const tier = active.hits === firstScore ? 1 : active.hits === secondScore ? 2 : ranked.findIndex((x) => x.id === active.id) + 1;
+    const maxPts = active.hits + remainingCount;
+    detailBox.classList.remove("hidden");
+    detailBox.innerHTML = `
     <div class="summary-row" style="flex-wrap:wrap; border-bottom:1px solid var(--border-soft); padding-bottom:10px;">
       <div>
-        <div style="font-size:17px; font-weight:900;">#${active.num || ""} · ${escapeHtml(active.name)}</div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span style="font-size:17px; font-weight:900;">#${active.num || ""} · ${escapeHtml(active.name)}</span>
+          <button type="button" class="link-btn" style="font-size:12px; color:var(--muted);" onclick="selectLiveEntry('')">✕ Ocultar</button>
+        </div>
         <div style="font-size:12px; font-weight:700; color:var(--muted);">
           ${isLive ? `Lugar provisional #${tier}` : `Lugar final #${tier}`} ·
           ${active.paid ? `<span style="color:#15803d;">🎟️ Boleto confirmado</span>` : `<span style="color:#b45309;">⏳ Boleto pendiente</span>`}
@@ -578,10 +612,9 @@ function renderLiveView() {
         .join("")}
     </div>
   `;
+  }
 
   // Tabla de Posiciones Top 10 (sin confusión de "Pagada")
-  const query = (document.getElementById("liveSearch").value || "").trim().toLowerCase();
-  const filtered = query ? ranked.filter((e) => e.name.toLowerCase().includes(query) || String(e.num).includes(query)) : ranked;
   const visible = query || state.showAllLeaderboard ? filtered : filtered.slice(0, 10);
 
   document.getElementById("liveCountBadge").textContent = `${ranked.length} quinielas`;
@@ -640,7 +673,7 @@ function renderLiveView() {
 }
 
 function selectLiveEntry(id) {
-  state.selectedLiveId = id;
+  state.selectedLiveId = id || null;
   renderLiveView();
 }
 
@@ -726,6 +759,14 @@ async function saveOfficialResults() {
   btn.textContent = "⏳ Guardando...";
   if (state.cloudMode) {
     try {
+      if (!state.cloudConfigSynced) {
+        await postToCloud({
+          action: "updateConfig",
+          pin: state.config.adminPin,
+          config: stripSeedFromConfig(state.config)
+        });
+        state.cloudConfigSynced = true;
+      }
       await postToCloud({
         action: "updateResults",
         pin: state.config.adminPin,
@@ -771,6 +812,26 @@ async function togglePaidEntry(id) {
   entry.paid = !entry.paid;
   renderAdminPayments();
 
+  if (String(id).startsWith("seed-")) {
+    state.config.seedPaidMap = state.config.seedPaidMap || {};
+    state.config.seedPaidMap[id] = entry.paid;
+    if (state.cloudMode) {
+      try {
+        await postToCloud({
+          action: "updateConfig",
+          pin: state.config.adminPin,
+          config: stripSeedFromConfig(state.config)
+        });
+        state.cloudConfigSynced = true;
+      } catch (e) {
+        console.warn(e);
+      }
+    } else {
+      persistLocalFallback();
+    }
+    return;
+  }
+
   if (state.cloudMode) {
     try {
       await postToCloud({ action: "togglePaid", pin: state.config.adminPin, id, paid: entry.paid });
@@ -810,7 +871,12 @@ async function saveAdminConfig() {
   btn.textContent = "⏳ Guardando...";
   if (state.cloudMode) {
     try {
-      await postToCloud({ action: "updateConfig", pin: state.config.adminPin, config: state.config });
+      await postToCloud({
+        action: "updateConfig",
+        pin: state.config.adminPin,
+        config: stripSeedFromConfig(state.config)
+      });
+      state.cloudConfigSynced = true;
     } catch (e) {
       alert("Error guardando configuración: " + e.message);
     }
