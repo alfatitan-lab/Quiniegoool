@@ -17,29 +17,8 @@ let state = {
   showAllLeaderboard: false,
   adminUnlocked: false,
   cloudMode: false,
-  cloudConfigSynced: false,
-  userSwitchedTab: false,
-  isSubmitting: false
+  cloudConfigSynced: false
 };
-
-function isQuinielaClosed() {
-  return Boolean(state.config && state.config.closed);
-}
-
-function formatCloseAt(val) {
-  if (!val) return "";
-  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(val).trim());
-  if (!m) return String(val).trim();
-  const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]));
-  if (Number.isNaN(dt.getTime())) return String(val).trim();
-  const days = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
-  const months = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-  const h24 = dt.getHours();
-  const mins = String(dt.getMinutes()).padStart(2, "0");
-  const ampm = h24 >= 12 ? "PM" : "AM";
-  const h12 = h24 % 12 || 12;
-  return `${days[dt.getDay()]} ${dt.getDate()} ${months[dt.getMonth()]} · ${h12}:${mins} ${ampm}`;
-}
 
 function getEntryTimestamp(entry) {
   const m = /^q-(\d+)-/.exec(String((entry && entry.id) || ""));
@@ -142,12 +121,11 @@ function escapeHtml(s) {
 }
 
 // ==================== NAVEGACIÓN ====================
-function switchTab(tab, isAuto) {
+function switchTab(tab) {
   if (tab === "admin" && !state.adminUnlocked) {
     openAdminGate();
     return;
   }
-  if (!isAuto) state.userSwitchedTab = true;
 
   document.getElementById("viewClient").classList.toggle("hidden", tab !== "client");
   document.getElementById("viewLive").classList.toggle("hidden", tab !== "live");
@@ -216,11 +194,7 @@ async function refreshFromCloud(showFeedback) {
       renderHeader();
       renderMatches();
       renderLiveView();
-      if (state.adminUnlocked) {
-        renderAdminView();
-      } else if (!state.userSwitchedTab) {
-        switchTab(isQuinielaClosed() ? "live" : "client", true);
-      }
+      if (state.adminUnlocked) renderAdminView();
     }
   } catch (err) {
     console.warn("No se pudo conectar con Google Sheets:", err);
@@ -270,85 +244,17 @@ function renderHeader() {
   document.getElementById("ruleDelivery").textContent = c.deliveryNote;
   document.getElementById("ruleGeneral").textContent = c.rulesNote;
   document.querySelectorAll(".costText").forEach(el => (el.textContent = c.cost));
-  renderClosedState();
-}
-
-function renderClosedState() {
-  const closed = isQuinielaClosed();
-  const banner = document.getElementById("closedBanner");
-  const progressCard = document.getElementById("progressCard");
-  const matchesContainer = document.getElementById("matchesContainer");
-  const heroRuleHint = document.getElementById("heroRuleHint");
-  const topStatusSub = document.getElementById("topStatusSub");
-  const tabClient = document.getElementById("tabClient");
-  const playerName = document.getElementById("playerName");
-  const sendBtn = document.getElementById("sendBtn");
-  const heroCloseStrip = document.getElementById("heroCloseStrip");
-  const closedBannerTime = document.getElementById("closedBannerTime");
-  const formattedClose = formatCloseAt(state.config && state.config.closeAt);
-
-  if (banner) banner.classList.toggle("hidden", !closed);
-  if (progressCard) progressCard.classList.toggle("hidden", closed);
-  if (matchesContainer) matchesContainer.classList.toggle("matches-closed", closed);
-  if (heroCloseStrip) {
-    if (formattedClose) {
-      heroCloseStrip.classList.remove("hidden");
-      heroCloseStrip.textContent = closed
-        ? `⏰ Cierre de esta jornada: ${formattedClose}`
-        : `⏰ Cierre de quiniela: ${formattedClose}`;
-    } else {
-      heroCloseStrip.classList.add("hidden");
-      heroCloseStrip.textContent = "";
-    }
-  }
-  if (closedBannerTime) {
-    if (formattedClose) {
-      closedBannerTime.classList.remove("hidden");
-      closedBannerTime.textContent = `⏰ Cerró el ${formattedClose}`;
-    } else {
-      closedBannerTime.classList.add("hidden");
-      closedBannerTime.textContent = "";
-    }
-  }
-  if (heroRuleHint) {
-    heroRuleHint.textContent = closed
-      ? "🔒 Recepción cerrada"
-      : "✅ Solo sencilla (1 opción por partido)";
-  }
-  if (topStatusSub) {
-    topStatusSub.textContent = closed
-      ? "Jornada en curso · En vivo"
-      : "Fácil, clara y en vivo";
-  }
-  if (tabClient) {
-    tabClient.textContent = closed ? "🔒 Quiniela" : "📱 Llenar Quiniela";
-  }
-  if (playerName) {
-    playerName.disabled = closed;
-  }
-  if (sendBtn && !state.isSubmitting) {
-    sendBtn.disabled = closed;
-    sendBtn.textContent = closed
-      ? "🔒 Quiniela cerrada"
-      : "📲 Enviar quiniela por WhatsApp";
-  }
-  if (closed) hideError();
 }
 
 function renderMatches() {
   const container = document.getElementById("matchesContainer");
-  const closed = isQuinielaClosed();
   container.innerHTML = "";
 
   state.config.matches.forEach((m, idx) => {
-    const sel = closed ? "" : (state.currentPicks[idx] || "");
+    const sel = state.currentPicks[idx] || "";
     const card = document.createElement("article");
     card.id = "match-card-" + idx;
     card.className = "card match-card";
-    const disAttr = closed ? "disabled" : "";
-    const stateLabel = closed
-      ? "Cerrado"
-      : sel === "L" ? "✓ Local" : sel === "E" ? "✓ Empate" : sel === "V" ? "✓ Visita" : "Elige 1";
 
     card.innerHTML = `
       <div class="match-head">
@@ -356,22 +262,22 @@ function renderMatches() {
           <span class="match-num">${idx + 1}</span>
           <span>${escapeHtml(m.meta || "Partido")}</span>
         </div>
-        <span class="match-state ${!closed && sel ? "done" : ""}">
-          ${stateLabel}
+        <span class="match-state ${sel ? "done" : ""}">
+          ${sel === "L" ? "✓ Local" : sel === "E" ? "✓ Empate" : sel === "V" ? "✓ Visita" : "Elige 1"}
         </span>
       </div>
       <div class="pick-grid">
-        <button type="button" class="pick-btn ${sel === "L" ? "selected" : ""}" ${disAttr} onclick="selectPick(${idx}, 'L')">
+        <button type="button" class="pick-btn ${sel === "L" ? "selected" : ""}" aria-pressed="${sel === "L"}" onclick="selectPick(${idx}, 'L')">
           <span class="pick-code">L</span>
           ${window.getTeamCrestSvg(m.home)}
           <span class="pick-name">${escapeHtml(m.home)}</span>
         </button>
-        <button type="button" class="pick-btn ${sel === "E" ? "selected" : ""}" ${disAttr} onclick="selectPick(${idx}, 'E')">
+        <button type="button" class="pick-btn ${sel === "E" ? "selected" : ""}" aria-pressed="${sel === "E"}" onclick="selectPick(${idx}, 'E')">
           <span class="pick-code">E</span>
           <div class="draw-circle">=</div>
           <span class="pick-name">Empate</span>
         </button>
-        <button type="button" class="pick-btn ${sel === "V" ? "selected" : ""}" ${disAttr} onclick="selectPick(${idx}, 'V')">
+        <button type="button" class="pick-btn ${sel === "V" ? "selected" : ""}" aria-pressed="${sel === "V"}" onclick="selectPick(${idx}, 'V')">
           <span class="pick-code">V</span>
           ${window.getTeamCrestSvg(m.away)}
           <span class="pick-name">${escapeHtml(m.away)}</span>
@@ -383,14 +289,22 @@ function renderMatches() {
 
   updateProgress();
   updateSummary();
-  renderClosedState();
 }
 
 function selectPick(idx, code) {
-  if (isQuinielaClosed()) return;
-  state.currentPicks[idx] = code;
+  if (state.currentPicks[idx] === code) {
+    delete state.currentPicks[idx];
+  } else {
+    state.currentPicks[idx] = code;
+  }
   const card = document.getElementById("match-card-" + idx);
   if (card) card.classList.remove("missing-pulse");
+  hideError();
+  renderMatches();
+}
+
+function clearCurrentPicks() {
+  state.currentPicks = {};
   hideError();
   renderMatches();
 }
@@ -401,6 +315,9 @@ function updateProgress() {
   const pct = total ? Math.round((picked / total) * 100) : 0;
   document.getElementById("progressCount").textContent = `${picked} / ${total}`;
   document.getElementById("progressBar").style.width = pct + "%";
+
+  const clearBtn = document.getElementById("clearPicksBtn");
+  if (clearBtn) clearBtn.classList.toggle("hidden", picked === 0);
 
   const lbl = document.getElementById("progressLabel");
   if (picked === total) {
@@ -464,10 +381,6 @@ function buildWhatsAppMessage(entries) {
 
 async function handleSendWhatsApp() {
   hideError();
-  if (isQuinielaClosed()) {
-    showError("La quiniela ya está cerrada. Sigue los resultados en la pestaña En Vivo.");
-    return;
-  }
   if (!validateCurrent()) return;
 
   const name = document.getElementById("playerName").value.trim();
@@ -479,7 +392,6 @@ async function handleSendWhatsApp() {
   ];
 
   const sendBtn = document.getElementById("sendBtn");
-  state.isSubmitting = true;
   sendBtn.disabled = true;
   sendBtn.textContent = "⏳ Registrando quiniela...";
 
@@ -493,13 +405,6 @@ async function handleSendWhatsApp() {
       if (resp && resp.ok) {
         cloudSaved = true;
         if (Array.isArray(resp.entries)) state.entries = buildMergedEntries(resp.entries);
-      } else if (resp && resp.error && /cerrada/i.test(resp.error)) {
-        state.isSubmitting = false;
-        state.config.closed = true;
-        renderHeader();
-        renderMatches();
-        showError(resp.error);
-        return;
       }
     } catch (err) {
       console.warn("Error guardando en nube:", err);
@@ -535,9 +440,8 @@ async function handleSendWhatsApp() {
   renderMatches();
   updateLiveIndicators();
 
-  state.isSubmitting = false;
-  sendBtn.disabled = isQuinielaClosed();
-  sendBtn.textContent = isQuinielaClosed() ? "🔒 Quiniela cerrada" : "📲 Enviar quiniela por WhatsApp";
+  sendBtn.disabled = false;
+  sendBtn.textContent = "📲 Enviar quiniela por WhatsApp";
   toggleModal("waModal", true);
 }
 
@@ -818,133 +722,11 @@ function verifyPin() {
 function lockAdmin() {
   state.adminUnlocked = false;
   document.getElementById("tabAdmin").classList.add("hidden");
-  switchTab(isQuinielaClosed() ? "live" : "client");
-}
-
-function renderAdminClosedControl() {
-  const closed = isQuinielaClosed();
-  const pill = document.getElementById("adminClosedPill");
-  const desc = document.getElementById("adminClosedDesc");
-  const btn = document.getElementById("toggleClosedBtn");
-  const closeInput = document.getElementById("admCloseAt");
-  if (!pill || !desc || !btn) return;
-
-  if (closeInput) {
-    closeInput.value = state.config.closeAt || "";
-    updateAdminClosePreview();
-  }
-
-  if (closed) {
-    pill.className = "status-pill closed";
-    pill.textContent = "🔒 CERRADA";
-    desc.textContent = "Selección y envío inhabilitados. La página abre directo en En Vivo.";
-    btn.className = "btn btn-whatsapp";
-    btn.style.width = "auto";
-    btn.style.padding = "11px 16px";
-    btn.style.fontSize = "14px";
-    btn.textContent = "🔓 Reabrir quiniela";
-  } else {
-    pill.className = "status-pill open";
-    pill.textContent = "🟢 ABIERTA";
-    desc.textContent = "Los clientes pueden seleccionar partidos y enviar su quiniela.";
-    btn.className = "btn btn-dark";
-    btn.style.width = "auto";
-    btn.style.padding = "11px 16px";
-    btn.style.fontSize = "14px";
-    btn.textContent = "🔒 Cerrar quiniela";
-  }
-}
-
-async function toggleQuinielaClosed() {
-  const btn = document.getElementById("toggleClosedBtn");
-  state.config.closed = !isQuinielaClosed();
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = "⏳ Guardando...";
-  }
-
-  renderHeader();
-  renderMatches();
-
-  if (state.cloudMode || (state.config.apiUrl || "").trim()) {
-    try {
-      await postToCloud({
-        action: "updateConfig",
-        pin: state.config.adminPin,
-        config: stripSeedFromConfig(state.config)
-      });
-      state.cloudMode = true;
-      state.cloudConfigSynced = true;
-    } catch (e) {
-      alert("Error al actualizar estado en Google Sheets: " + e.message);
-    }
-  } else {
-    persistLocalFallback();
-  }
-
-  if (btn) {
-    btn.disabled = false;
-    btn.textContent = "✅ ¡Guardado!";
-    setTimeout(() => renderAdminClosedControl(), 1200);
-  } else {
-    renderAdminClosedControl();
-  }
-}
-
-function updateAdminClosePreview() {
-  const input = document.getElementById("admCloseAt");
-  const preview = document.getElementById("admClosePreview");
-  if (!input || !preview) return;
-  const formatted = formatCloseAt(input.value);
-  preview.textContent = formatted
-    ? `Vista previa para clientes: "⏰ Cierre de quiniela: ${formatted}"`
-    : "Sin fecha límite configurada (no se mostrará horario de cierre).";
-}
-
-async function saveCloseAt() {
-  const input = document.getElementById("admCloseAt");
-  const btn = document.getElementById("saveCloseAtBtn");
-  state.config.closeAt = input ? input.value.trim() : "";
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = "⏳ Guardando...";
-  }
-
-  renderHeader();
-  updateAdminClosePreview();
-
-  if (state.cloudMode || (state.config.apiUrl || "").trim()) {
-    try {
-      await postToCloud({
-        action: "updateConfig",
-        pin: state.config.adminPin,
-        config: stripSeedFromConfig(state.config)
-      });
-      state.cloudMode = true;
-      state.cloudConfigSynced = true;
-    } catch (e) {
-      alert("Error al guardar horario de cierre en Google Sheets: " + e.message);
-    }
-  } else {
-    persistLocalFallback();
-  }
-
-  if (btn) {
-    btn.disabled = false;
-    btn.textContent = "✅ ¡Guardado!";
-    setTimeout(() => (btn.textContent = "💾 Guardar horario"), 1300);
-  }
-}
-
-async function clearCloseAt() {
-  const input = document.getElementById("admCloseAt");
-  if (input) input.value = "";
-  await saveCloseAt();
+  switchTab("client");
 }
 
 function renderAdminView() {
   updateCloudNotices();
-  renderAdminClosedControl();
   renderAdminResults();
   renderAdminPayments();
 
@@ -1091,8 +873,6 @@ async function saveAdminConfig() {
   state.config.prize2 = document.getElementById("admPrize2").value.trim() || state.config.prize2;
   state.config.cost = Math.max(1, parseInt(document.getElementById("admCost").value, 10) || 100);
   state.config.bankInfo = document.getElementById("admBank").value.trim() || state.config.bankInfo;
-  const admCloseAtEl = document.getElementById("admCloseAt");
-  if (admCloseAtEl) state.config.closeAt = admCloseAtEl.value.trim();
 
   if (parsed.length > 0) {
     state.config.matches = parsed;
@@ -1151,8 +931,6 @@ function exportCsv() {
 
   if (window.location.hash === "#nolo") {
     openAdminGate();
-  } else if (isQuinielaClosed()) {
-    switchTab("live", true);
   }
   if ((state.config.apiUrl || "").trim()) {
     refreshFromCloud(false);

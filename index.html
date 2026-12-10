@@ -60,33 +60,30 @@
             <div id="hdrPrize2" class="kpi-value">$800</div>
           </div>
         </div>
-        <div id="heroCloseStrip" class="close-time-strip hidden"></div>
         <div class="hero-footer">
-          <span id="heroRuleHint">✅ Solo sencilla (1 opción por partido)</span>
+          <span>✅ Solo sencilla (1 opción por partido)</span>
           <button type="button" class="link-btn" onclick="toggleModal('payModal', true)">
             💳 Cuenta para pagar
           </button>
         </div>
       </section>
 
-      <!-- Aviso de Quiniela Cerrada -->
-      <section id="closedBanner" class="card closed-card hidden" role="status" aria-live="polite">
-        <span class="closed-pill">🔒 Quiniela cerrada · Jornada en curso</span>
-        <h2 class="closed-title">Recepción de quinielas cerrada</h2>
-        <p class="closed-desc">
-          Esta jornada ya comenzó, por lo que no se pueden seleccionar ni enviar más pronósticos. Sigue los marcadores y tus aciertos en tiempo real.
-        </p>
-        <p id="closedBannerTime" class="closed-time hidden"></p>
-        <button type="button" class="btn btn-whatsapp closed-cta" onclick="switchTab('live')">
-          🔴 Ver resultados en vivo
-        </button>
-      </section>
-
       <!-- Barra de Progreso Fija -->
-      <section id="progressCard" class="card progress-card" aria-live="polite">
-        <div class="progress-row">
+      <section class="card progress-card" aria-live="polite">
+        <div class="progress-row" style="flex-wrap:wrap;">
           <span id="progressLabel">Paso 1: Elige tus resultados</span>
-          <span id="progressCount" class="pill-count">0 / 11</span>
+          <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+            <button
+              id="clearPicksBtn"
+              type="button"
+              class="hidden"
+              onclick="clearCurrentPicks()"
+              style="border:1.5px solid var(--red-border); background:var(--red-soft); color:var(--red); border-radius:999px; padding:3px 10px; font-size:12px; font-weight:800; cursor:pointer; font-family:inherit; white-space:nowrap;"
+            >
+              🗑️ Borrar todo
+            </button>
+            <span id="progressCount" class="pill-count">0 / 11</span>
+          </div>
         </div>
         <div class="progress-track">
           <div id="progressBar" class="progress-fill"></div>
@@ -221,38 +218,6 @@
             <button type="button" class="btn btn-secondary" onclick="exportCsv()">📥 Descargar Excel (.csv)</button>
             <button type="button" class="btn btn-dark" onclick="lockAdmin()">🔒 Cerrar panel</button>
           </div>
-        </div>
-      </div>
-
-      <!-- Control de Estado de Quiniela (Abrir / Cerrar) -->
-      <div id="adminClosedCard" class="card closed-admin-card">
-        <div class="summary-row" style="flex-wrap:wrap;">
-          <div>
-            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              <h3 style="margin:0; font-size:16px; font-weight:900;">Estado de recepción</h3>
-              <span id="adminClosedPill" class="status-pill"></span>
-            </div>
-            <p id="adminClosedDesc" class="help-text"></p>
-          </div>
-          <button id="toggleClosedBtn" type="button" class="btn btn-dark" onclick="toggleQuinielaClosed()">
-            🔒 Cerrar quiniela
-          </button>
-        </div>
-
-        <div class="close-schedule-box">
-          <label for="admCloseAt" class="help-text" style="margin:0 0 6px; display:block; color:var(--text); font-weight:800;">
-            ⏰ Día y hora de cierre (aparece en la portada para los clientes)
-          </label>
-          <div class="close-schedule-row">
-            <input id="admCloseAt" type="datetime-local" class="text-input input-sm" oninput="updateAdminClosePreview()" />
-            <button id="saveCloseAtBtn" type="button" class="btn btn-dark" style="padding:10px 14px; font-size:13px;" onclick="saveCloseAt()">
-              💾 Guardar horario
-            </button>
-            <button type="button" class="btn btn-secondary" style="padding:10px 12px; font-size:13px;" onclick="clearCloseAt()">
-              Quitar
-            </button>
-          </div>
-          <div id="admClosePreview" class="help-text"></div>
         </div>
       </div>
 
