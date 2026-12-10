@@ -70,24 +70,22 @@
 
       <!-- Barra de Progreso Fija -->
       <section class="card progress-card" aria-live="polite">
-        <div class="progress-row" style="flex-wrap:wrap;">
+        <div class="progress-row">
           <span id="progressLabel">Paso 1: Elige tus resultados</span>
-          <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
-            <button
-              id="clearPicksBtn"
-              type="button"
-              class="hidden"
-              onclick="clearCurrentPicks()"
-              style="border:1.5px solid var(--red-border); background:var(--red-soft); color:var(--red); border-radius:999px; padding:3px 10px; font-size:12px; font-weight:800; cursor:pointer; font-family:inherit; white-space:nowrap;"
-            >
-              🗑️ Borrar todo
-            </button>
-            <span id="progressCount" class="pill-count">0 / 11</span>
-          </div>
+          <span id="progressCount" class="pill-count">0 / 11</span>
         </div>
         <div class="progress-track">
           <div id="progressBar" class="progress-fill"></div>
         </div>
+        <button
+          id="clearPicksBtn"
+          type="button"
+          class="btn btn-red hidden"
+          onclick="clearCurrentPicks()"
+          style="width:100%; margin-top:10px; padding:10px 14px; font-size:14px; box-shadow:0 2px 8px rgba(220, 38, 38, 0.28);"
+        >
+          🗑️ Borrar todo y empezar de cero
+        </button>
       </section>
 
       <!-- Lista de Partidos -->
