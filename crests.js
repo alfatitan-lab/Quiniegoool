@@ -72,6 +72,9 @@ window.getTeamCrestSvg = function (teamName) {
   if (k.includes("villarreal")) {
     return shield(`<rect width="40" height="44" fill="#facc15"/><rect y="14" width="40" height="12" fill="#1d4ed8"/><text x="20" y="23" text-anchor="middle" font-size="9" font-weight="900" fill="#facc15" font-family="sans-serif">VIL</text>`, "#1e3a8a");
   }
+  if (k.includes("rayo") || k.includes("vallecan")) {
+    return shield(`<rect width="40" height="44" fill="#fff"/><polygon points="2,6 10,6 38,34 38,40 30,40 2,12" fill="#dc2626"/><text x="20" y="24" text-anchor="middle" font-size="9.5" font-weight="900" fill="#111827" stroke="#fff" stroke-width="0.6" font-family="sans-serif">RVM</text>`, "#dc2626");
+  }
 
   // Premier League
   if (k.includes("chelsea")) {
@@ -150,6 +153,15 @@ window.getTeamCrestSvg = function (teamName) {
   }
   if (k.includes("psv")) {
     return shield(`<rect width="40" height="44" fill="#fff"/><rect x="4" width="6.5" height="44" fill="#ed1c24"/><rect x="16.8" width="6.5" height="44" fill="#ed1c24"/><rect x="29.5" width="6.5" height="44" fill="#ed1c24"/><rect y="14" width="40" height="12" fill="#facc15"/><text x="20" y="23.5" text-anchor="middle" font-size="10.5" font-weight="900" fill="#111827" font-family="sans-serif">PSV</text>`, "#b91c1c");
+  }
+  if (k.includes("lazio")) {
+    return shield(`<rect width="40" height="44" fill="#fff"/><rect x="5" width="7" height="44" fill="#87d8f7"/><rect x="16.5" width="7" height="44" fill="#87d8f7"/><rect x="28" width="7" height="44" fill="#87d8f7"/><rect width="40" height="11" fill="#eab308"/><text x="20" y="9" text-anchor="middle" font-size="8" font-weight="900" fill="#0f2957" font-family="sans-serif">★</text><rect y="16" width="40" height="11" fill="#0f2957"/><text x="20" y="24.5" text-anchor="middle" font-size="9" font-weight="900" fill="#fff" font-family="sans-serif">SSL</text>`, "#0284c7");
+  }
+  if (k.includes("roma")) {
+    return shield(`<rect width="40" height="22" fill="#f0bc42"/><rect y="22" width="40" height="22" fill="#8e1f2f"/><text x="20" y="16" text-anchor="middle" font-size="9" font-weight="900" fill="#8e1f2f" font-family="sans-serif">ASR</text><text x="20" y="34" text-anchor="middle" font-size="8" font-weight="900" fill="#f0bc42" font-family="sans-serif">1927</text>`, "#8e1f2f");
+  }
+  if (k.includes("ac milan") || ((k.includes("milan") || k.includes("milán")) && !k.includes("inter"))) {
+    return circle(`<circle cx="20" cy="20" r="18" fill="#111827"/><rect x="3" y="0" width="5.5" height="40" fill="#dc2626"/><rect x="12" y="0" width="5.5" height="40" fill="#dc2626"/><rect x="20" y="0" width="20" height="40" fill="#fff"/><rect x="27.5" y="0" width="5" height="40" fill="#dc2626"/><rect x="20" y="17.5" width="20" height="5" fill="#dc2626"/><rect x="4" y="26" width="32" height="9" fill="#111827"/><text x="20" y="33" text-anchor="middle" font-size="7.5" font-weight="900" fill="#facc15" font-family="sans-serif">ACM</text>`, "#111827");
   }
 
   // Escudo automático para cualquier equipo nuevo que agregue Nolo en el futuro
