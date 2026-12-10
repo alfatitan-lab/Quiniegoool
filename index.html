@@ -68,6 +68,17 @@
         </div>
       </section>
 
+      <!-- Aviso de Recepción Cerrada -->
+      <section id="closedBanner" class="card hidden stack-sm" style="border-color: var(--red-border); background: var(--red-soft); text-align:center;">
+        <div style="font-size:17px; font-weight:900; color:#b91c1c;">🔒 Recepción de quinielas cerrada</div>
+        <p class="help-text" style="color:#991b1b; margin:0; font-size:13px;">
+          La jornada ya cerró recepción y no se aceptan nuevas quinielas. Puedes consultar marcadores y tu boleto en vivo.
+        </p>
+        <button type="button" class="btn btn-dark" style="width:100%;" onclick="switchTab('live')">
+          🔴 Ir a Resultados En Vivo
+        </button>
+      </section>
+
       <!-- Barra de Progreso Fija -->
       <section class="card progress-card" aria-live="polite">
         <div class="progress-row">
@@ -165,7 +176,7 @@
       <div class="card stack-sm" style="border-color: var(--emerald-border);">
         <div>
           <h3 style="margin:0; font-size:17px; font-weight:900;">🔎 Revisa tu quiniela (sin contraseñas)</h3>
-          <p class="help-text" style="margin-top:3px;">Busca o elige tu apodo para ver partido por partido cuáles llevas atinados.</p>
+          <p class="help-text" style="margin-top:3px;">Busca o elige tu apodo para ver tu estatus (Confirmado o Por validar) y tus pronósticos partido por partido.</p>
         </div>
 
         <div class="grid-2">
@@ -219,6 +230,19 @@
         </div>
       </div>
 
+      <!-- Estado de Recepción (Abrir / Cerrar) -->
+      <div id="adminReceptionCard" class="card stack-sm">
+        <div class="summary-row" style="flex-wrap:wrap;">
+          <div>
+            <h3 id="adminReceptionTitle" style="margin:0; font-size:16px; font-weight:900;">🟢 Recepción de quinielas ABIERTA</h3>
+            <p id="adminReceptionSub" class="help-text">Los participantes pueden llenar y enviar nuevas quinielas.</p>
+          </div>
+          <button id="toggleClosedBtn" type="button" class="btn btn-red" style="font-size:13px; padding:10px 14px;" onclick="toggleSubmissionsClosed()">
+            🔒 Cerrar recepción
+          </button>
+        </div>
+      </div>
+
       <div class="grid-2" style="align-items:start;">
         <!-- 1. Marcar resultados oficiales -->
         <div class="card stack-sm">
@@ -245,6 +269,9 @@
             <span id="adminPaidSummary" class="tag tag-win"></span>
           </div>
           <input id="adminSearchEntry" type="text" class="text-input input-sm" placeholder="Buscar apodo..." oninput="renderAdminPayments()" />
+          <button id="purgeUnpaidBtn" type="button" class="btn btn-red hidden" style="width:100%; padding:10px 12px; font-size:13px;" onclick="purgeUnpaidEntries()">
+            🧹 Eliminar todas las no pagadas
+          </button>
           <div id="adminPaymentsList" class="stack-sm" style="max-height:360px; overflow-y:auto;"></div>
         </div>
       </div>

@@ -35,12 +35,15 @@ function buildMergedEntries(extraEntries) {
   const base = window.QUINIEGOOOL_CONFIG || {};
   const seed = Array.isArray(base.seedEntries) ? base.seedEntries : [];
   const paidMap = (state.config && state.config.seedPaidMap) || {};
+  const deletedSet = new Set(Array.isArray(state.config && state.config.deletedIds) ? state.config.deletedIds : []);
   const startedAt = Number(state.config.jornadaStartedAt || base.jornadaStartedAt || 0);
 
-  const seedMapped = seed.map((s) => ({
-    ...s,
-    paid: Object.prototype.hasOwnProperty.call(paidMap, s.id) ? !!paidMap[s.id] : !!s.paid
-  }));
+  const seedMapped = seed
+    .map((s) => ({
+      ...s,
+      paid: Object.prototype.hasOwnProperty.call(paidMap, s.id) ? !!paidMap[s.id] : !!s.paid
+    }))
+    .filter((s) => !deletedSet.has(s.id));
 
   const incoming = Array.isArray(extraEntries) ? extraEntries : [];
   const filteredNew = incoming.filter((e) => {
@@ -49,12 +52,28 @@ function buildMergedEntries(extraEntries) {
     return getEntryTimestamp(e) >= startedAt;
   });
 
-  const renumberedNew = filteredNew.map((e, i) => ({
-    ...e,
-    num: seedMapped.length + i + 1
-  }));
+  // Asignar folios estables antes de filtrar eliminados para no cambiar el número de boleto a nadie
+  const renumberedNew = filteredNew
+    .map((e, i) => ({
+      ...e,
+      num: seed.length + i + 1
+    }))
+    .filter((e) => !deletedSet.has(e.id));
 
   return [...seedMapped, ...renumberedNew];
+}
+
+async function syncConfigToCloud() {
+  if (state.cloudMode) {
+    await postToCloud({
+      action: "updateConfig",
+      pin: state.config.adminPin,
+      config: stripSeedFromConfig(state.config)
+    });
+    state.cloudConfigSynced = true;
+  } else {
+    persistLocalFallback();
+  }
 }
 
 function stripSeedFromConfig(cfg) {
@@ -244,6 +263,32 @@ function renderHeader() {
   document.getElementById("ruleDelivery").textContent = c.deliveryNote;
   document.getElementById("ruleGeneral").textContent = c.rulesNote;
   document.querySelectorAll(".costText").forEach(el => (el.textContent = c.cost));
+  renderClosedState();
+}
+
+function renderClosedState() {
+  const closed = !!state.config.submissionsClosed;
+  const banner = document.getElementById("closedBanner");
+  if (banner) banner.classList.toggle("hidden", !closed);
+
+  const nameInput = document.getElementById("playerName");
+  if (nameInput) nameInput.disabled = closed;
+
+  const sendBtn = document.getElementById("sendBtn");
+  if (sendBtn) {
+    sendBtn.disabled = closed;
+    sendBtn.style.opacity = closed ? "0.55" : "";
+    sendBtn.textContent = closed ? "🔒 Recepción cerrada" : "📲 Enviar quiniela por WhatsApp";
+  }
+
+  document.querySelectorAll("#matchesContainer .pick-btn").forEach((btn) => {
+    btn.disabled = closed;
+    btn.style.opacity = closed ? "0.6" : "";
+    btn.style.cursor = closed ? "not-allowed" : "";
+  });
+
+  const clearBtn = document.getElementById("clearPicksBtn");
+  if (clearBtn && closed) clearBtn.classList.add("hidden");
 }
 
 function renderMatches() {
@@ -289,9 +334,11 @@ function renderMatches() {
 
   updateProgress();
   updateSummary();
+  renderClosedState();
 }
 
 function selectPick(idx, code) {
+  if (state.config.submissionsClosed) return;
   if (state.currentPicks[idx] === code) {
     delete state.currentPicks[idx];
   } else {
@@ -304,6 +351,7 @@ function selectPick(idx, code) {
 }
 
 function clearCurrentPicks() {
+  if (state.config.submissionsClosed) return;
   state.currentPicks = {};
   hideError();
   renderMatches();
@@ -381,6 +429,10 @@ function buildWhatsAppMessage(entries) {
 
 async function handleSendWhatsApp() {
   hideError();
+  if (state.config.submissionsClosed) {
+    showError("La recepción de quinielas ya está cerrada.");
+    return;
+  }
   if (!validateCurrent()) return;
 
   const name = document.getElementById("playerName").value.trim();
@@ -395,11 +447,34 @@ async function handleSendWhatsApp() {
   sendBtn.disabled = true;
   sendBtn.textContent = "⏳ Registrando quiniela...";
 
+  const apiUrl = (state.config.apiUrl || "").trim();
+  if (apiUrl) {
+    try {
+      const checkRes = await fetch(`${apiUrl}?action=getState&t=${Date.now()}`);
+      if (checkRes.ok) {
+        const fresh = await checkRes.json();
+        const base = window.QUINIEGOOOL_CONFIG || {};
+        if (
+          fresh &&
+          fresh.ok &&
+          fresh.config &&
+          (!base.jornadaId || fresh.config.jornadaId === base.jornadaId) &&
+          fresh.config.submissionsClosed
+        ) {
+          state.config.submissionsClosed = true;
+          renderClosedState();
+          showError("La recepción de quinielas acaba de cerrarse y ya no se aceptan registros.");
+          return;
+        }
+      }
+    } catch (_) {}
+  }
+
   const lastNick = name.toUpperCase();
   try { localStorage.setItem(STORAGE_KEYS.myNick, lastNick); } catch (_) {}
 
   let cloudSaved = false;
-  if ((state.config.apiUrl || "").trim()) {
+  if (apiUrl) {
     try {
       const resp = await postToCloud({ action: "submit", entries: allEntries });
       if (resp && resp.ok) {
@@ -433,8 +508,8 @@ async function handleSendWhatsApp() {
   document.getElementById("waPreviewText").textContent = waText;
   document.getElementById("waDirectLink").href = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(waText)}`;
   document.getElementById("waSaveStatus").textContent = cloudSaved
-    ? "✅ ¡Guardada automáticamente en la lista oficial! Ahora toca el botón verde para mandarla al WhatsApp de Nolo."
-    : "✅ Quiniela lista para enviar al WhatsApp de Nolo (y guardada en tu teléfono para revisar en vivo).";
+    ? "✅ ¡Quiniela recibida (estatus: Por validar)! Toca el botón verde para mandarla al WhatsApp de Nolo; aparecerá en la Tabla de Posiciones en cuanto Nolo confirme tu pago."
+    : "✅ Quiniela lista para enviar al WhatsApp de Nolo (estatus: Por validar).";
 
   state.currentPicks = {};
   renderMatches();
@@ -540,23 +615,28 @@ function renderLiveView() {
     })
     .join("");
 
-  // Ranking con empates reales
-  const ranked = state.entries
+  // Híbrido: buscador incluye todas (Confirmadas + Por validar); Tabla de Posiciones SOLO confirmadas
+  const allScored = state.entries
     .map((e) => ({ ...e, ...scoreEntry(e) }))
-    .sort((a, b) => b.hits - a.hits || (Number(a.num) || 9999) - (Number(b.num) || 9999));
+    .sort((a, b) => Number(!!b.paid) - Number(!!a.paid) || b.hits - a.hits || (Number(a.num) || 9999) - (Number(b.num) || 9999));
 
-  const uniqueScores = [...new Set(ranked.map((r) => r.hits))];
+  const confirmedRanked = allScored
+    .filter((e) => e.paid)
+    .sort((a, b) => b.hits - a.hits || (Number(a.num) || 9999) - (Number(b.num) || 9999));
+  const unpaidCount = allScored.length - confirmedRanked.length;
+
+  const uniqueScores = [...new Set(confirmedRanked.map((r) => r.hits))];
   const firstScore = uniqueScores[0] ?? -1;
   const secondScore = uniqueScores[1] ?? -1;
 
   const sel = document.getElementById("livePlayerSelect");
   const detailBox = document.getElementById("selectedEntryDetail");
 
-  if (ranked.length === 0) {
+  if (allScored.length === 0) {
     sel.innerHTML = `<option value="">Aún no hay quinielas registradas</option>`;
     detailBox.classList.add("hidden");
     detailBox.innerHTML = "";
-    document.getElementById("liveCountBadge").textContent = "0 quinielas";
+    document.getElementById("liveCountBadge").textContent = "0 confirmadas";
     document.getElementById("leaderboardSubtitle").textContent = "Aún no hay registros en esta jornada.";
     document.getElementById("leaderboardList").innerHTML = "";
     document.getElementById("toggleAllBtn").classList.add("hidden");
@@ -564,8 +644,10 @@ function renderLiveView() {
   }
 
   const query = (document.getElementById("liveSearch").value || "").trim().toLowerCase();
-  const filtered = query ? ranked.filter((e) => e.name.toLowerCase().includes(query) || String(e.num).includes(query)) : ranked;
-  const selectOptions = query ? filtered : ranked;
+  const filteredAll = query ? allScored.filter((e) => e.name.toLowerCase().includes(query) || String(e.num).includes(query)) : allScored;
+  const filteredConfirmed = query ? confirmedRanked.filter((e) => e.name.toLowerCase().includes(query) || String(e.num).includes(query)) : confirmedRanked;
+
+  const selectOptions = query ? filteredAll : allScored;
   const placeholderText = query
     ? selectOptions.length > 0
       ? `— ${selectOptions.length} coincidencia${selectOptions.length === 1 ? "" : "s"}, elige tu apodo —`
@@ -575,18 +657,48 @@ function renderLiveView() {
   sel.innerHTML =
     `<option value="" ${!state.selectedLiveId ? "selected" : ""}>${placeholderText}</option>` +
     selectOptions
-      .map((e) => `<option value="${escapeHtml(e.id)}" ${e.id === state.selectedLiveId ? "selected" : ""}>#${e.num || ""} ${escapeHtml(e.name)} (${e.hits} aciertos)</option>`)
+      .map((e) => {
+        const suffix = e.paid ? `${e.hits} aciertos` : "⏳ Por validar";
+        return `<option value="${escapeHtml(e.id)}" ${e.id === state.selectedLiveId ? "selected" : ""}>#${e.num || ""} ${escapeHtml(e.name)} (${suffix})</option>`;
+      })
       .join("");
 
-  const active = state.selectedLiveId ? ranked.find((e) => e.id === state.selectedLiveId) : null;
+  const active = state.selectedLiveId ? allScored.find((e) => e.id === state.selectedLiveId) : null;
 
   if (!active) {
     detailBox.classList.add("hidden");
     detailBox.innerHTML = "";
   } else {
-    const tier = active.hits === firstScore ? 1 : active.hits === secondScore ? 2 : ranked.findIndex((x) => x.id === active.id) + 1;
     const maxPts = active.hits + remainingCount;
     detailBox.classList.remove("hidden");
+
+    let statusHeaderHtml = "";
+    let scoreBoxHtml = "";
+    let unpaidBannerHtml = "";
+
+    if (active.paid) {
+      const tier = active.hits === firstScore ? 1 : active.hits === secondScore ? 2 : confirmedRanked.findIndex((x) => x.id === active.id) + 1;
+      statusHeaderHtml = `${isLive ? `Lugar provisional #${tier}` : `Lugar final #${tier}`} · <span style="color:#15803d;">🎟️ Boleto confirmado</span>`;
+      scoreBoxHtml = `
+        <span class="tag" style="background:var(--emerald); color:#fff; font-size:15px; padding:6px 12px; border-radius:12px;">
+          ${active.hits} aciertos
+        </span>
+        <div class="help-text" style="margin-top:4px;">
+          ${isLive ? `${remainingText} · Máx. ${maxPts} pts` : `Final: ${active.hits} de ${totalMatches}`}
+        </div>`;
+    } else {
+      statusHeaderHtml = `<span style="color:#b45309;">⏳ Por validar pago</span>`;
+      scoreBoxHtml = `
+        <span class="tag" style="background:var(--amber-soft); border:1.5px solid var(--amber-border); color:var(--amber-text); font-size:13px; padding:5px 10px; border-radius:10px;">
+          ⏳ Por validar
+        </span>
+        <div class="help-text" style="margin-top:4px;">${active.hits} aciertos (sin validar)</div>`;
+      unpaidBannerHtml = `
+        <div style="font-size:12px; font-weight:700; background:var(--amber-soft); border:1.5px solid var(--amber-border); color:var(--amber-text); padding:9px 11px; border-radius:12px;">
+          ⏳ <strong>Por validar pago:</strong> Tu quiniela ya fue recibida, pero aún no participa en la Tabla de Posiciones ni en premios hasta confirmar tu pago con Nolo.
+        </div>`;
+    }
+
     detailBox.innerHTML = `
     <div class="summary-row" style="flex-wrap:wrap; border-bottom:1px solid var(--border-soft); padding-bottom:10px;">
       <div>
@@ -594,20 +706,11 @@ function renderLiveView() {
           <span style="font-size:17px; font-weight:900;">#${active.num || ""} · ${escapeHtml(active.name)}</span>
           <button type="button" class="link-btn" style="font-size:12px; color:var(--muted);" onclick="selectLiveEntry('')">✕ Ocultar</button>
         </div>
-        <div style="font-size:12px; font-weight:700; color:var(--muted);">
-          ${isLive ? `Lugar provisional #${tier}` : `Lugar final #${tier}`} ·
-          ${active.paid ? `<span style="color:#15803d;">🎟️ Boleto confirmado</span>` : `<span style="color:#b45309;">⏳ Boleto pendiente</span>`}
-        </div>
+        <div style="font-size:12px; font-weight:700; color:var(--muted);">${statusHeaderHtml}</div>
       </div>
-      <div style="text-align:right;">
-        <span class="tag" style="background:var(--emerald); color:#fff; font-size:15px; padding:6px 12px; border-radius:12px;">
-          ${active.hits} aciertos
-        </span>
-        <div class="help-text" style="margin-top:4px;">
-          ${isLive ? `${remainingText} · Máx. ${maxPts} pts` : `Final: ${active.hits} de ${totalMatches}`}
-        </div>
-      </div>
+      <div style="text-align:right;">${scoreBoxHtml}</div>
     </div>
+    ${unpaidBannerHtml}
     <div class="grid-2">
       ${state.config.matches
         .map((m, idx) => {
@@ -627,59 +730,68 @@ function renderLiveView() {
   `;
   }
 
-  // Tabla de Posiciones Top 10 (sin confusión de "Pagada")
-  const visible = query || state.showAllLeaderboard ? filtered : filtered.slice(0, 10);
+  // Tabla de Posiciones Top 10 (SOLO boletos confirmados / pagados)
+  const visible = query || state.showAllLeaderboard ? filteredConfirmed : filteredConfirmed.slice(0, 10);
 
-  document.getElementById("liveCountBadge").textContent = `${ranked.length} quinielas`;
+  const countLabel = `${confirmedRanked.length} confirmada${confirmedRanked.length === 1 ? "" : "s"}${unpaidCount > 0 ? ` · ${unpaidCount} por validar` : ""}`;
+  document.getElementById("liveCountBadge").textContent = countLabel;
   document.getElementById("leaderboardSubtitle").textContent = isLive
-    ? `Posiciones provisionales · ${remainingText} — ¡todavía cualquiera puede remontar!`
-    : `Resultados finales · Premios: 1er lugar ${state.config.prize1} y 2do lugar ${state.config.prize2}`;
+    ? `Solo boletos confirmados · ${remainingText} — ¡todavía cualquiera puede remontar!`
+    : `Resultados finales (boletos confirmados) · 1er lugar ${state.config.prize1} y 2do lugar ${state.config.prize2}`;
 
-  document.getElementById("leaderboardList").innerHTML = visible
-    .map((e) => {
-      const pos = ranked.findIndex((r) => r.id === e.id) + 1;
-      const isFirst = playedCount > 0 && e.hits === firstScore;
-      const isSecond = playedCount > 0 && e.hits === secondScore;
-      const medal = isFirst ? "🥇" : isSecond ? "🥈" : `#${pos}`;
+  const lbEl = document.getElementById("leaderboardList");
+  if (visible.length === 0) {
+    if (query && filteredAll.length > 0) {
+      lbEl.innerHTML = `<div class="help-text" style="padding:10px; background:var(--amber-soft); border:1px solid var(--amber-border); color:var(--amber-text); border-radius:12px;">⏳ Encontramos ${filteredAll.length} quiniela${filteredAll.length === 1 ? "" : "s"} con estatus <strong>Por validar</strong> (aún no aparece en la tabla oficial). Selecciónala arriba en <strong>Revisa tu quiniela</strong> para ver su detalle.</div>`;
+    } else if (confirmedRanked.length === 0 && unpaidCount > 0) {
+      lbEl.innerHTML = `<div class="help-text" style="padding:10px; background:var(--subtle); border:1px solid var(--border-soft); border-radius:12px;">Aún no hay boletos confirmados en la tabla oficial (${unpaidCount} por validar). Si ya enviaste tu quiniela, búscala arriba en <strong>Revisa tu quiniela</strong>.</div>`;
+    } else {
+      lbEl.innerHTML = `<div class="help-text">Sin coincidencias en boletos confirmados.</div>`;
+    }
+  } else {
+    lbEl.innerHTML = visible
+      .map((e) => {
+        const pos = confirmedRanked.findIndex((r) => r.id === e.id) + 1;
+        const isFirst = playedCount > 0 && e.hits === firstScore;
+        const isSecond = playedCount > 0 && e.hits === secondScore;
+        const medal = isFirst ? "🥇" : isSecond ? "🥈" : `#${pos}`;
 
-      let statusTag = "";
-      if (isLive) {
-        if (isFirst) statusTag = `<span class="tag tag-lead1">🔥 Va en 1er lugar</span>`;
-        else if (isSecond) statusTag = `<span class="tag tag-lead2">⚡ Va en 2do lugar</span>`;
-      } else {
-        if (isFirst) statusTag = `<span class="tag tag-champ1">🏆 Ganador 1er lugar (${escapeHtml(state.config.prize1)})</span>`;
-        else if (isSecond) statusTag = `<span class="tag tag-champ2">🥈 2do lugar (${escapeHtml(state.config.prize2)})</span>`;
-      }
+        let statusTag = "";
+        if (isLive) {
+          if (isFirst) statusTag = `<span class="tag tag-lead1">🔥 Va en 1er lugar</span>`;
+          else if (isSecond) statusTag = `<span class="tag tag-lead2">⚡ Va en 2do lugar</span>`;
+        } else {
+          if (isFirst) statusTag = `<span class="tag tag-champ1">🏆 Ganador 1er lugar (${escapeHtml(state.config.prize1)})</span>`;
+          else if (isSecond) statusTag = `<span class="tag tag-champ2">🥈 2do lugar (${escapeHtml(state.config.prize2)})</span>`;
+        }
 
-      const subLine = !e.paid
-        ? `<div class="lb-sub" style="color:#b45309;">⏳ Boleto pendiente de confirmar</div>`
-        : `<div class="lb-sub">${isLive ? `Boleto #${e.num || ""} · Puede llegar hasta ${e.hits + remainingCount} pts` : `Boleto #${e.num || ""} · Resultado final`}</div>`;
-
-      const selectedCls = e.id === state.selectedLiveId ? "selected" : "";
-      return `
-        <button type="button" class="lb-row ${selectedCls}" onclick="selectLiveEntry('${escapeHtml(e.id)}')">
-          <div class="lb-left">
-            <span class="lb-medal">${medal}</span>
-            <div style="min-width:0;">
-              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
-                <span class="lb-name truncate">${escapeHtml(e.name)}</span>
-                ${statusTag}
+        const subLine = `<div class="lb-sub">${isLive ? `Boleto #${e.num || ""} · Puede llegar hasta ${e.hits + remainingCount} pts` : `Boleto #${e.num || ""} · Resultado final`}</div>`;
+        const selectedCls = e.id === state.selectedLiveId ? "selected" : "";
+        return `
+          <button type="button" class="lb-row ${selectedCls}" onclick="selectLiveEntry('${escapeHtml(e.id)}')">
+            <div class="lb-left">
+              <span class="lb-medal">${medal}</span>
+              <div style="min-width:0;">
+                <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+                  <span class="lb-name truncate">${escapeHtml(e.name)}</span>
+                  ${statusTag}
+                </div>
+                ${subLine}
               </div>
-              ${subLine}
             </div>
-          </div>
-          <div style="text-align:right; flex-shrink:0;">
-            <div class="lb-pts">${e.hits} pts</div>
-            ${isLive ? `<div class="help-text" style="margin-top:3px;">Faltan ${remainingCount}</div>` : ""}
-          </div>
-        </button>`;
-    })
-    .join("");
+            <div style="text-align:right; flex-shrink:0;">
+              <div class="lb-pts">${e.hits} pts</div>
+              ${isLive ? `<div class="help-text" style="margin-top:3px;">Faltan ${remainingCount}</div>` : ""}
+            </div>
+          </button>`;
+      })
+      .join("");
+  }
 
   const toggleBtn = document.getElementById("toggleAllBtn");
-  if (!query && filtered.length > 10) {
+  if (!query && filteredConfirmed.length > 10) {
     toggleBtn.classList.remove("hidden");
-    toggleBtn.textContent = state.showAllLeaderboard ? "Ver solo Top 10" : `Ver las ${filtered.length} quinielas completas`;
+    toggleBtn.textContent = state.showAllLeaderboard ? "Ver solo Top 10" : `Ver las ${filteredConfirmed.length} quinielas confirmadas`;
   } else {
     toggleBtn.classList.add("hidden");
   }
@@ -727,6 +839,7 @@ function lockAdmin() {
 
 function renderAdminView() {
   updateCloudNotices();
+  renderAdminReception();
   renderAdminResults();
   renderAdminPayments();
 
@@ -739,6 +852,61 @@ function renderAdminView() {
   document.getElementById("admMatches").value = state.config.matches
     .map((m) => `${m.home} vs ${m.away} | ${m.meta || ""}`)
     .join("\n");
+}
+
+function renderAdminReception() {
+  const closed = !!state.config.submissionsClosed;
+  const card = document.getElementById("adminReceptionCard");
+  const title = document.getElementById("adminReceptionTitle");
+  const sub = document.getElementById("adminReceptionSub");
+  const btn = document.getElementById("toggleClosedBtn");
+  if (!card || !btn) return;
+
+  if (closed) {
+    card.style.borderColor = "var(--red-border)";
+    card.style.background = "var(--red-soft)";
+    title.textContent = "🔴 Recepción de quinielas CERRADA";
+    sub.textContent = "Nadie puede enviar quinielas nuevas hasta que vuelvas a abrir la recepción.";
+    btn.className = "btn btn-whatsapp";
+    btn.style.width = "auto";
+    btn.style.padding = "10px 14px";
+    btn.style.fontSize = "13px";
+    btn.textContent = "🔓 Abrir recepción";
+  } else {
+    card.style.borderColor = "var(--emerald-border)";
+    card.style.background = "var(--emerald-soft)";
+    title.textContent = "🟢 Recepción de quinielas ABIERTA";
+    sub.textContent = "Los participantes pueden llenar y enviar nuevas quinielas.";
+    btn.className = "btn btn-red";
+    btn.style.width = "auto";
+    btn.style.padding = "10px 14px";
+    btn.style.fontSize = "13px";
+    btn.textContent = "🔒 Cerrar recepción";
+  }
+}
+
+async function toggleSubmissionsClosed() {
+  const btn = document.getElementById("toggleClosedBtn");
+  const nextClosed = !state.config.submissionsClosed;
+  const msg = nextClosed
+    ? "¿Cerrar la recepción de quinielas? Ya nadie podrá enviar quinielas nuevas hasta que la vuelvas a abrir."
+    : "¿Reabrir la recepción para permitir nuevas quinielas?";
+  if (!confirm(msg)) return;
+
+  state.config.submissionsClosed = nextClosed;
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "⏳ Guardando...";
+  }
+  try {
+    await syncConfigToCloud();
+  } catch (e) {
+    alert("Error actualizando recepción: " + e.message);
+  } finally {
+    if (btn) btn.disabled = false;
+    renderAdminReception();
+    renderClosedState();
+  }
 }
 
 function renderAdminResults() {
@@ -798,7 +966,14 @@ async function saveOfficialResults() {
 function renderAdminPayments() {
   const q = (document.getElementById("adminSearchEntry").value || "").trim().toLowerCase();
   const paidCount = state.entries.filter((e) => e.paid).length;
+  const unpaidCount = state.entries.length - paidCount;
   document.getElementById("adminPaidSummary").textContent = `${paidCount} / ${state.entries.length} confirmados`;
+
+  const purgeBtn = document.getElementById("purgeUnpaidBtn");
+  if (purgeBtn) {
+    purgeBtn.classList.toggle("hidden", unpaidCount === 0);
+    purgeBtn.textContent = `🧹 Eliminar todas las no pagadas (${unpaidCount})`;
+  }
 
   const list = state.entries.filter((e) => !q || e.name.toLowerCase().includes(q) || String(e.num).includes(q));
   document.getElementById("adminPaymentsList").innerHTML = list.length
@@ -810,13 +985,60 @@ function renderAdminPayments() {
             <div style="font-weight:900;" class="truncate">#${e.num || ""} · ${escapeHtml(e.name)}</div>
             <div class="mono" style="font-size:11px; color:var(--muted);">${(e.picks || []).join(" ")}</div>
           </div>
-          <button type="button" class="res-btn ${e.paid ? "active" : ""}" onclick="togglePaidEntry('${escapeHtml(e.id)}')">
-            ${e.paid ? "🎟️ Confirmado" : "⏳ Pendiente"}
-          </button>
+          <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
+            <button type="button" class="res-btn ${e.paid ? "active" : ""}" onclick="togglePaidEntry('${escapeHtml(e.id)}')">
+              ${e.paid ? "🎟️ Confirmado" : "⏳ Por validar"}
+            </button>
+            <button type="button" class="res-btn" title="Eliminar boleto" style="color:var(--red); border-color:var(--red-border); background:var(--red-soft);" onclick="deleteEntry('${escapeHtml(e.id)}')">
+              🗑️
+            </button>
+          </div>
         </div>`
         )
         .join("")
     : `<div class="help-text">Sin quinielas registradas todavía.</div>`;
+}
+
+async function deleteEntry(id) {
+  const entry = state.entries.find((e) => e.id === id);
+  if (!entry) return;
+  if (!confirm(`¿Eliminar la quiniela #${entry.num || ""} de ${entry.name}?`)) return;
+
+  const del = new Set(Array.isArray(state.config.deletedIds) ? state.config.deletedIds : []);
+  del.add(id);
+  state.config.deletedIds = [...del];
+  state.entries = state.entries.filter((e) => e.id !== id);
+  if (state.selectedLiveId === id) state.selectedLiveId = null;
+
+  renderAdminPayments();
+  renderLiveView();
+  try {
+    await syncConfigToCloud();
+  } catch (e) {
+    alert("Error al eliminar en Google Sheets: " + e.message);
+  }
+}
+
+async function purgeUnpaidEntries() {
+  const unpaid = state.entries.filter((e) => !e.paid);
+  if (unpaid.length === 0) return;
+  if (!confirm(`¿Eliminar las ${unpaid.length} quiniela${unpaid.length === 1 ? "" : "s"} no pagada${unpaid.length === 1 ? "" : "s"} (Por validar)?\n\nSolo quedarán las quinielas confirmadas.`)) {
+    return;
+  }
+
+  const del = new Set(Array.isArray(state.config.deletedIds) ? state.config.deletedIds : []);
+  unpaid.forEach((e) => del.add(e.id));
+  state.config.deletedIds = [...del];
+  state.entries = state.entries.filter((e) => e.paid);
+  if (state.selectedLiveId && del.has(state.selectedLiveId)) state.selectedLiveId = null;
+
+  renderAdminPayments();
+  renderLiveView();
+  try {
+    await syncConfigToCloud();
+  } catch (e) {
+    alert("Error al limpiar no pagadas en Google Sheets: " + e.message);
+  }
 }
 
 async function togglePaidEntry(id) {
@@ -824,6 +1046,7 @@ async function togglePaidEntry(id) {
   if (!entry) return;
   entry.paid = !entry.paid;
   renderAdminPayments();
+  renderLiveView();
 
   if (String(id).startsWith("seed-")) {
     state.config.seedPaidMap = state.config.seedPaidMap || {};
