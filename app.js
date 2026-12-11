@@ -299,17 +299,22 @@ function renderClosedState() {
   if (clearBtn && closed) clearBtn.classList.add("hidden");
 }
 
+function isFinalGalaMatch(m, idx) {
+  return idx === 10 && /final/i.test(String((m && m.meta) || ""));
+}
+
 function renderMatches() {
   const container = document.getElementById("matchesContainer");
   container.innerHTML = "";
 
   state.config.matches.forEach((m, idx) => {
     const sel = state.currentPicks[idx] || "";
+    const isGala = isFinalGalaMatch(m, idx);
     const card = document.createElement("article");
     card.id = "match-card-" + idx;
-    card.className = "card match-card";
+    card.className = isGala ? "card match-card final-gala" : "card match-card";
 
-    card.innerHTML = `
+    const innerHtml = `
       <div class="match-head">
         <div class="match-meta">
           <span class="match-num">${idx + 1}</span>
@@ -337,6 +342,10 @@ function renderMatches() {
         </button>
       </div>
     `;
+
+    card.innerHTML = isGala
+      ? `<div class="final-gala-ribbon"><span>🏆 GRAN FINAL · LIGA MX</span><span>✦ VUELTA ✦</span></div><div class="final-gala-body">${innerHtml}</div>`
+      : innerHtml;
     container.appendChild(card);
   });
 
@@ -619,7 +628,11 @@ function renderLiveView() {
           : r === "V"
           ? `<span class="tag tag-win">V · ${escapeHtml(m.away)}</span>`
           : `<span class="tag tag-wait">Pendiente</span>`;
-      return `<div class="official-row"><span class="truncate">${idx + 1}. ${escapeHtml(m.home)} vs ${escapeHtml(m.away)}</span>${badge}</div>`;
+      const isGala = isFinalGalaMatch(m, idx);
+      const rowCls = isGala ? "official-row final-gala-row" : "official-row";
+      const prefix = isGala ? "🏆 " : "";
+      const suffix = isGala ? " · Gran Final" : "";
+      return `<div class="${rowCls}"><span class="truncate">${prefix}${idx + 1}. ${escapeHtml(m.home)} vs ${escapeHtml(m.away)}${suffix}</span>${badge}</div>`;
     })
     .join("");
 
