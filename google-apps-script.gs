@@ -34,6 +34,7 @@ function getOrInitSheets() {
     shConfig.setFrozenRows(1);
     shConfig.appendRow(["config", ""]);
     shConfig.appendRow(["officialResults", "[]"]);
+    shConfig.appendRow(["visits", "{}"]);
   }
 
   return { shEntries, shConfig };
@@ -88,20 +89,38 @@ function jsonOut(obj) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
+function normalizeVisits(rawObj) {
+  const v = rawObj && typeof rawObj === "object" ? rawObj : {};
+  const byDay = v.byDay && typeof v.byDay === "object" ? v.byDay : {};
+  return {
+    total: Number(v.total) || 0,
+    unique: Number(v.unique) || 0,
+    byDay: byDay,
+    lastVisitAt: String(v.lastVisitAt || "")
+  };
+}
+
 function doGet(e) {
   try {
     const { shEntries, shConfig } = getOrInitSheets();
     const map = readConfigMap(shConfig);
     let config = null;
     let officialResults = [];
+    let visits = null;
     try { if (map.config) config = JSON.parse(map.config); } catch (_) {}
     try { if (map.officialResults) officialResults = JSON.parse(map.officialResults); } catch (_) {}
+    try { if (map.visits) visits = normalizeVisits(JSON.parse(map.visits)); } catch (_) {}
+    if (!visits) visits = normalizeVisits({});
+
+    const todayKey = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd");
 
     return jsonOut({
       ok: true,
       config: config,
       officialResults: officialResults,
-      entries: readAllEntries(shEntries)
+      entries: readAllEntries(shEntries),
+      visits: visits,
+      todayKey: todayKey
     });
   } catch (err) {
     return jsonOut({ ok: false, error: String(err) });
@@ -116,11 +135,43 @@ function doPost(e) {
     const action = body.action || "";
     const { shEntries, shConfig } = getOrInitSheets();
 
+    if (action === "visit") {
+      const map = readConfigMap(shConfig);
+      let visits = normalizeVisits({});
+      try { if (map.visits) visits = normalizeVisits(JSON.parse(map.visits)); } catch (_) {}
+
+      const now = new Date();
+      const tz = Session.getScriptTimeZone();
+      const dayKey = Utilities.formatDate(now, tz, "yyyy-MM-dd");
+      const nowStr = Utilities.formatDate(now, tz, "yyyy-MM-dd HH:mm:ss");
+      const isUnique = Boolean(body.isUnique);
+
+      visits.total += 1;
+      if (isUnique) visits.unique += 1;
+      if (!visits.byDay[dayKey] || typeof visits.byDay[dayKey] !== "object") {
+        visits.byDay[dayKey] = { total: 0, unique: 0 };
+      }
+      visits.byDay[dayKey].total = (Number(visits.byDay[dayKey].total) || 0) + 1;
+      if (isUnique) {
+        visits.byDay[dayKey].unique = (Number(visits.byDay[dayKey].unique) || 0) + 1;
+      }
+      visits.lastVisitAt = nowStr;
+
+      // Mantener solo los últimos 30 días en byDay para mantener la celda ligera
+      const days = Object.keys(visits.byDay).sort();
+      while (days.length > 30) {
+        delete visits.byDay[days.shift()];
+      }
+
+      writeConfigKey(shConfig, "visits", visits);
+      return jsonOut({ ok: true, visits: visits, todayKey: dayKey });
+    }
+
     if (action === "submit") {
       const map = readConfigMap(shConfig);
       try {
         const cfg = map.config ? JSON.parse(map.config) : null;
-        if (cfg && cfg.closed) {
+        if (cfg && (cfg.submissionsClosed || cfg.closed)) {
           return jsonOut({ ok: false, error: "La quiniela ya está cerrada." });
         }
       } catch (_) {}
@@ -183,6 +234,12 @@ function doPost(e) {
       delete cfg.adminPin;
       writeConfigKey(shConfig, "config", cfg);
       return jsonOut({ ok: true });
+    }
+
+    if (action === "resetVisits") {
+      const empty = normalizeVisits({});
+      writeConfigKey(shConfig, "visits", empty);
+      return jsonOut({ ok: true, visits: empty });
     }
 
     return jsonOut({ ok: false, error: "Acción no reconocida" });

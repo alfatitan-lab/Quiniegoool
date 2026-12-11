@@ -5,7 +5,9 @@ const STORAGE_KEYS = {
   entries: "quiniegoool_local_entries_v1",
   results: "quiniegoool_local_results_v1",
   config: "quiniegoool_local_config_v1",
-  myNick: "quiniegoool_my_nick_v1"
+  myNick: "quiniegoool_my_nick_v1",
+  visitorId: "quiniegoool_visitor_id_v1",
+  visitSession: "quiniegoool_visit_sent_v1"
 };
 
 let state = {
@@ -17,7 +19,9 @@ let state = {
   showAllLeaderboard: false,
   adminUnlocked: false,
   cloudMode: false,
-  cloudConfigSynced: false
+  cloudConfigSynced: false,
+  visits: null,
+  todayKey: ""
 };
 
 function getEntryTimestamp(entry) {
@@ -209,6 +213,10 @@ async function refreshFromCloud(showFeedback) {
       }
       if (Array.isArray(data.entries)) {
         state.entries = buildMergedEntries(data.entries);
+      }
+      if (data.visits && typeof data.visits === "object") {
+        state.visits = data.visits;
+        if (data.todayKey) state.todayKey = String(data.todayKey);
       }
       renderHeader();
       renderMatches();
@@ -806,6 +814,7 @@ function lockAdmin() {
 function renderAdminView() {
   updateCloudNotices();
   renderAdminReception();
+  renderAdminVisits();
   renderAdminResults();
   renderAdminPayments();
 
@@ -818,6 +827,102 @@ function renderAdminView() {
   document.getElementById("admMatches").value = state.config.matches
     .map((m) => `${m.home} vs ${m.away} | ${m.meta || ""}`)
     .join("\n");
+}
+
+function getLocalDateKey() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+async function trackVisitIfNeeded() {
+  if (window.location.hash === "#nolo") return;
+  const apiUrl = (state.config.apiUrl || "").trim();
+  if (!apiUrl) return;
+
+  try {
+    if (sessionStorage.getItem(STORAGE_KEYS.visitSession)) return;
+    sessionStorage.setItem(STORAGE_KEYS.visitSession, "1");
+  } catch (_) {}
+
+  let isUnique = false;
+  try {
+    if (!localStorage.getItem(STORAGE_KEYS.visitorId)) {
+      isUnique = true;
+      localStorage.setItem(
+        STORAGE_KEYS.visitorId,
+        "v-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8)
+      );
+    }
+  } catch (_) {}
+
+  try {
+    const resp = await postToCloud({ action: "visit", isUnique });
+    if (resp && resp.ok && resp.visits) {
+      state.visits = resp.visits;
+      if (resp.todayKey) state.todayKey = String(resp.todayKey);
+      if (state.adminUnlocked) renderAdminVisits();
+    }
+  } catch (_) {}
+}
+
+function renderAdminVisits() {
+  const todayEl = document.getElementById("admVisitsToday");
+  const uniqueEl = document.getElementById("admVisitsUnique");
+  const totalEl = document.getElementById("admVisitsTotal");
+  const metaEl = document.getElementById("admVisitsMeta");
+  if (!todayEl || !uniqueEl || !totalEl || !metaEl) return;
+
+  if (!state.visits) {
+    todayEl.textContent = "—";
+    uniqueEl.textContent = "—";
+    totalEl.textContent = "—";
+    metaEl.textContent = state.cloudMode
+      ? "⏳ Pendiente: pega el nuevo google-apps-script.gs en Apps Script e implementa una nueva versión para activar el conteo."
+      : "Conecta Google Sheets (apiUrl) para ver el conteo de visitas.";
+    return;
+  }
+
+  const key = state.todayKey || getLocalDateKey();
+  const dayStats = (state.visits.byDay && state.visits.byDay[key]) || {};
+  const todayCount = Number(dayStats.total) || 0;
+  const uniqueCount = Number(state.visits.unique) || 0;
+  const totalCount = Number(state.visits.total) || 0;
+
+  todayEl.textContent = todayCount.toLocaleString("es-MX");
+  uniqueEl.textContent = uniqueCount.toLocaleString("es-MX");
+  totalEl.textContent = totalCount.toLocaleString("es-MX");
+  metaEl.textContent = state.visits.lastVisitAt
+    ? `Solo visible aquí · Última visita: ${state.visits.lastVisitAt}`
+    : "Solo visible aquí · Aún sin visitas registradas.";
+}
+
+async function resetVisitsCounter() {
+  if (!state.cloudMode) return;
+  if (!confirm("¿Reiniciar el contador interno de visitas a 0?")) return;
+  const btn = document.getElementById("resetVisitsBtn");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "⏳...";
+  }
+  try {
+    const resp = await postToCloud({ action: "resetVisits", pin: state.config.adminPin });
+    if (resp && resp.ok) {
+      state.visits = resp.visits || { total: 0, unique: 0, byDay: {}, lastVisitAt: "" };
+      renderAdminVisits();
+    } else {
+      alert("No se pudo reiniciar (asegúrate de actualizar Apps Script primero).");
+    }
+  } catch (e) {
+    alert("Error al reiniciar visitas: " + e.message);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Reiniciar";
+    }
+  }
 }
 
 function renderAdminReception() {
@@ -1123,5 +1228,6 @@ function exportCsv() {
   }
   if ((state.config.apiUrl || "").trim()) {
     refreshFromCloud(false);
+    trackVisitIfNeeded();
   }
 })();

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#16a34a" />
   <title>QUINIEGOOOL — Quiniela Oficial</title>
-  <link rel="stylesheet" href="styles.css?v=20261210-78" />
+  <link rel="stylesheet" href="styles.css?v=20261210-visits" />
 </head>
 <body>
   <div class="app-shell stack-md">
@@ -243,6 +243,38 @@
         </div>
       </div>
 
+      <!-- Contador de Visitas Interno (solo visible para Nolo) -->
+      <div id="adminVisitsCard" class="card stack-sm">
+        <div class="summary-row" style="flex-wrap:wrap;">
+          <div>
+            <h3 style="margin:0; font-size:16px; font-weight:900;">📊 Visitas a la página (interno)</h3>
+            <p id="admVisitsMeta" class="help-text">Solo visible aquí en el Panel de Nolo.</p>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary" style="padding:8px 12px; font-size:12px;" onclick="refreshFromCloud(false)">
+              🔄 Actualizar
+            </button>
+            <button id="resetVisitsBtn" type="button" class="btn btn-secondary" style="padding:8px 12px; font-size:12px; color:#b91c1c;" onclick="resetVisitsCounter()">
+              Reiniciar
+            </button>
+          </div>
+        </div>
+        <div class="kpi-grid" style="padding:0;">
+          <div class="kpi-box">
+            <div class="kpi-label">📅 Hoy</div>
+            <div id="admVisitsToday" class="kpi-value">—</div>
+          </div>
+          <div class="kpi-box gold">
+            <div class="kpi-label">📱 Celulares únicos</div>
+            <div id="admVisitsUnique" class="kpi-value">—</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">👀 Visitas totales</div>
+            <div id="admVisitsTotal" class="kpi-value">—</div>
+          </div>
+        </div>
+      </div>
+
       <div class="grid-2" style="align-items:start;">
         <!-- 1. Marcar resultados oficiales -->
         <div class="card stack-sm">
@@ -393,8 +425,8 @@
     </div>
   </div>
 
-  <script src="config.js?v=20261210-78b"></script>
-  <script src="crests.js?v=20261210-78"></script>
-  <script src="app.js?v=20261210-78"></script>
+  <script src="config.js?v=20261210-visits"></script>
+  <script src="crests.js?v=20261210-visits"></script>
+  <script src="app.js?v=20261210-visits"></script>
 </body>
 </html>
