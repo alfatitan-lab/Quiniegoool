@@ -1140,3 +1140,149 @@ html, body {
   background: #fde68a;
   color: #92400e;
 }
+
+/* Aviso de horarios por confirmar (Estadio Banorte) */
+.schedule-notice-card {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  border: 2px solid #f59e0b;
+  padding: 13px 15px;
+  box-shadow: 0 4px 14px rgba(217, 119, 6, 0.12);
+}
+
+.schedule-notice-title {
+  font-size: 14px;
+  font-weight: 900;
+  color: #92400e;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.schedule-notice-text {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #78350f;
+  line-height: 1.45;
+}
+
+.gala-tbd-note {
+  margin-top: 9px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px dashed #d97706;
+  color: #92400e;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+}
+
+/* Múltiples quinielas en un solo WhatsApp */
+.batch-pill-bar {
+  margin-top: 8px;
+  padding: 7px 11px;
+  border-radius: 12px;
+  background: var(--emerald-soft);
+  border: 1.5px solid var(--emerald-border);
+  color: #166534;
+  font-size: 12px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.multi-box {
+  border-top: 1px solid var(--border-soft);
+  padding-top: 12px;
+}
+
+.saved-batch-box {
+  background: var(--emerald-soft);
+  border: 1.5px solid var(--emerald-border);
+  border-radius: 16px;
+  padding: 12px;
+}
+
+.saved-batch-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 900;
+  color: #166534;
+  margin-bottom: 8px;
+}
+
+.saved-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.saved-toast {
+  background: #dcfce7;
+  border: 1.5px solid var(--emerald-border);
+  color: #14532d;
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+/* Reparto oficial de premios (al finalizar la jornada) */
+.payout-card {
+  background: linear-gradient(180deg, #fffdf5 0%, #fef9e7 100%);
+  border: 2px solid #f59e0b;
+  box-shadow: 0 6px 20px rgba(217, 119, 6, 0.14);
+}
+
+.payout-tier {
+  background: #ffffff;
+  border: 1.5px solid var(--border-soft);
+  border-radius: 14px;
+  padding: 11px 13px;
+}
+
+.payout-tier.gold {
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
+
+.payout-tier-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.payout-amount {
+  font-size: 15px;
+  font-weight: 900;
+  color: #15803d;
+  background: #dcfce7;
+  border: 1px solid var(--emerald-border);
+  padding: 2px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.payout-winners {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.tag-unpaid-final {
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  color: #92400e;
+}
+

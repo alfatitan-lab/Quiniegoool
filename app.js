@@ -15,6 +15,7 @@ let state = {
   officialResults: [],
   entries: [],
   currentPicks: {},
+  savedEntries: [],
   selectedLiveId: null,
   showAllLeaderboard: false,
   adminUnlocked: false,
@@ -271,6 +272,41 @@ function renderHeader() {
   document.getElementById("ruleDelivery").textContent = c.deliveryNote;
   document.getElementById("ruleGeneral").textContent = c.rulesNote;
   document.querySelectorAll(".costText").forEach(el => (el.textContent = c.cost));
+
+  const closeStrip = document.getElementById("heroCloseStrip");
+  if (closeStrip) {
+    const note = String(c.closeNote || "").trim();
+    if (note) {
+      closeStrip.textContent = c.submissionsClosed
+        ? `🔒 Recepción cerrada (${note})`
+        : `⏰ Cierre de recepción: ${note}`;
+      closeStrip.classList.remove("hidden");
+    } else {
+      closeStrip.classList.add("hidden");
+    }
+  }
+
+  const schedCard = document.getElementById("scheduleNoticeCard");
+  const schedText = document.getElementById("scheduleNoticeText");
+  const liveSched = document.getElementById("liveScheduleNotice");
+  const schedNote = String(c.scheduleNotice || "").trim();
+  if (schedCard && schedText) {
+    if (schedNote) {
+      schedText.textContent = schedNote;
+      schedCard.classList.remove("hidden");
+    } else {
+      schedCard.classList.add("hidden");
+    }
+  }
+  if (liveSched) {
+    if (schedNote) {
+      liveSched.textContent = "🏟️ " + schedNote;
+      liveSched.classList.remove("hidden");
+    } else {
+      liveSched.classList.add("hidden");
+    }
+  }
+
   renderClosedState();
 }
 
@@ -282,11 +318,17 @@ function renderClosedState() {
   const nameInput = document.getElementById("playerName");
   if (nameInput) nameInput.disabled = closed;
 
+  const addBtn = document.getElementById("addAnotherBtn");
+  if (addBtn) {
+    addBtn.disabled = closed;
+    addBtn.style.opacity = closed ? "0.55" : "";
+  }
+
   const sendBtn = document.getElementById("sendBtn");
   if (sendBtn) {
     sendBtn.disabled = closed;
     sendBtn.style.opacity = closed ? "0.55" : "";
-    sendBtn.textContent = closed ? "🔒 Recepción cerrada" : "📲 Enviar quiniela por WhatsApp";
+    if (closed) sendBtn.textContent = "🔒 Recepción cerrada";
   }
 
   document.querySelectorAll("#matchesContainer .pick-btn").forEach((btn) => {
@@ -297,10 +339,27 @@ function renderClosedState() {
 
   const clearBtn = document.getElementById("clearPicksBtn");
   if (clearBtn && closed) clearBtn.classList.add("hidden");
+
+  if (!closed) updateSummary();
 }
 
 function isFinalGalaMatch(m, idx) {
-  return idx === 10 && /final/i.test(String((m && m.meta) || ""));
+  if (!m) return false;
+  if (m.gala) return true;
+  return /final/i.test(String(m.meta || ""));
+}
+
+function getGalaRibbonText(m) {
+  if (m && m.gala) {
+    return {
+      left: `🏆 ${m.gala}`,
+      right: m.galaBadge || "✦ FINAL ✦"
+    };
+  }
+  const meta = String((m && m.meta) || "");
+  if (/ida/i.test(meta)) return { left: "🏆 GRAN FINAL · IDA", right: "✦ IDA ✦" };
+  if (/vuelta/i.test(meta)) return { left: "🏆 GRAN FINAL · VUELTA", right: "✦ VUELTA ✦" };
+  return { left: "🏆 GRAN FINAL", right: "✦ FINAL ✦" };
 }
 
 function renderMatches() {
@@ -313,6 +372,10 @@ function renderMatches() {
     const card = document.createElement("article");
     card.id = "match-card-" + idx;
     card.className = isGala ? "card match-card final-gala" : "card match-card";
+
+    const tbdHtml = m.tbdNote
+      ? `<div class="gala-tbd-note">⏰ ${escapeHtml(m.tbdNote)}</div>`
+      : "";
 
     const innerHtml = `
       <div class="match-head">
@@ -341,15 +404,20 @@ function renderMatches() {
           <span class="pick-name">${escapeHtml(m.away)}</span>
         </button>
       </div>
+      ${tbdHtml}
     `;
 
-    card.innerHTML = isGala
-      ? `<div class="final-gala-ribbon"><span>🏆 GRAN FINAL · LIGA MX</span><span>✦ VUELTA ✦</span></div><div class="final-gala-body">${innerHtml}</div>`
-      : innerHtml;
+    if (isGala) {
+      const ribbon = getGalaRibbonText(m);
+      card.innerHTML = `<div class="final-gala-ribbon"><span>${escapeHtml(ribbon.left)}</span><span>${escapeHtml(ribbon.right)}</span></div><div class="final-gala-body">${innerHtml}</div>`;
+    } else {
+      card.innerHTML = innerHtml;
+    }
     container.appendChild(card);
   });
 
   updateProgress();
+  renderSavedEntries();
   updateSummary();
   renderClosedState();
 }
@@ -364,6 +432,7 @@ function selectPick(idx, code) {
   const card = document.getElementById("match-card-" + idx);
   if (card) card.classList.remove("missing-pulse");
   hideError();
+  hideSavedToast();
   renderMatches();
 }
 
@@ -372,6 +441,130 @@ function clearCurrentPicks() {
   state.currentPicks = {};
   hideError();
   renderMatches();
+}
+
+let savedToastTimer = null;
+function showSavedToast(msg) {
+  const el = document.getElementById("savedToast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.remove("hidden");
+  if (savedToastTimer) clearTimeout(savedToastTimer);
+  savedToastTimer = setTimeout(() => el.classList.add("hidden"), 5500);
+}
+
+function hideSavedToast() {
+  const el = document.getElementById("savedToast");
+  if (el) el.classList.add("hidden");
+}
+
+function scrollToSendSection() {
+  const el = document.getElementById("sendSection");
+  if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function saveAndAddAnother() {
+  hideError();
+  if (state.config.submissionsClosed) {
+    showError("La recepción de quinielas ya está cerrada.");
+    return;
+  }
+  if (!validateCurrent()) return;
+
+  const name = document.getElementById("playerName").value.trim();
+  const picks = state.config.matches.map((_, i) => state.currentPicks[i]);
+  state.savedEntries.push({ name, picks });
+  state.currentPicks = {};
+
+  renderMatches();
+  const count = state.savedEntries.length;
+  showSavedToast(`✅ Quiniela #${count} (${name.toUpperCase()}) guardada. Llena la #${count + 1} o toca "Ver y enviar" para mandarlas juntas.`);
+
+  const topCard = document.getElementById("progressCard");
+  if (topCard) topCard.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function editSavedEntry(idx) {
+  if (state.config.submissionsClosed) return;
+  const item = state.savedEntries[idx];
+  if (!item) return;
+
+  const pickedCount = Object.keys(state.currentPicks).length;
+  if (pickedCount > 0 && !confirm("¿Cargar esta quiniela para editarla? Se reemplazarán los pronósticos que tienes marcados ahorita.")) {
+    return;
+  }
+
+  state.savedEntries.splice(idx, 1);
+  state.currentPicks = {};
+  (item.picks || []).forEach((p, i) => {
+    if (p) state.currentPicks[i] = p;
+  });
+  const nameInp = document.getElementById("playerName");
+  if (nameInp) nameInp.value = item.name || "";
+
+  hideError();
+  renderMatches();
+  const topCard = document.getElementById("progressCard");
+  if (topCard) topCard.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function removeSavedEntry(idx) {
+  if (idx < 0 || idx >= state.savedEntries.length) return;
+  state.savedEntries.splice(idx, 1);
+  hideError();
+  renderSavedEntries();
+  updateProgress();
+  updateSummary();
+}
+
+function clearSavedEntries() {
+  if (state.savedEntries.length === 0) return;
+  if (!confirm(`¿Quitar las ${state.savedEntries.length} quinielas guardadas de la lista?`)) return;
+  state.savedEntries = [];
+  hideError();
+  renderSavedEntries();
+  updateProgress();
+  updateSummary();
+}
+
+function renderSavedEntries() {
+  const count = state.savedEntries.length;
+  const banner = document.getElementById("savedBatchBanner");
+  const bannerText = document.getElementById("savedBatchBannerText");
+  if (banner && bannerText) {
+    banner.classList.toggle("hidden", count === 0);
+    if (count > 0) {
+      bannerText.textContent = `🎟️ ${count} quiniela${count === 1 ? "" : "s"} guardada${count === 1 ? "" : "s"} · Llenando #${count + 1}`;
+    }
+  }
+
+  const box = document.getElementById("savedEntriesBox");
+  const title = document.getElementById("savedEntriesTitle");
+  const listEl = document.getElementById("savedEntriesList");
+  if (!box || !title || !listEl) return;
+
+  box.classList.toggle("hidden", count === 0);
+  if (count === 0) {
+    listEl.innerHTML = "";
+    return;
+  }
+
+  title.textContent = `🎟️ Quinielas guardadas para enviar juntas (${count})`;
+  listEl.innerHTML = state.savedEntries
+    .map(
+      (item, idx) => `
+      <div class="saved-item">
+        <div style="min-width:0;">
+          <div style="font-weight:900; color:var(--text);" class="truncate">#${idx + 1} · ${escapeHtml(item.name.toUpperCase())}</div>
+          <div class="mono" style="font-size:11px; color:var(--muted);">${(item.picks || []).join(" ")}</div>
+        </div>
+        <div class="saved-item-actions">
+          <button type="button" class="res-btn" title="Editar" onclick="editSavedEntry(${idx})">✏️</button>
+          <button type="button" class="res-btn" title="Quitar" style="color:var(--red); border-color:var(--red-border); background:var(--red-soft);" onclick="removeSavedEntry(${idx})">🗑️</button>
+        </div>
+      </div>`
+    )
+    .join("");
 }
 
 function updateProgress() {
@@ -385,18 +578,42 @@ function updateProgress() {
   if (clearBtn) clearBtn.classList.toggle("hidden", picked === 0);
 
   const lbl = document.getElementById("progressLabel");
+  const savedCount = state.savedEntries.length;
+  const prefix = savedCount > 0 ? `Quiniela #${savedCount + 1}: ` : "";
   if (picked === total) {
-    lbl.textContent = `✅ ¡Listo! Ya marcaste los ${total} partidos`;
+    lbl.textContent = `✅ ${prefix}¡Listo! Ya marcaste los ${total} partidos`;
   } else {
     const left = total - picked;
-    lbl.textContent = `Te falta${left === 1 ? "" : "n"} ${left} partido${left === 1 ? "" : "s"}`;
+    lbl.textContent = `${prefix}Te falta${left === 1 ? "" : "n"} ${left} partido${left === 1 ? "" : "s"}`;
   }
 }
 
 function updateSummary() {
-  const total = state.config.cost;
-  document.getElementById("totalEntriesLabel").textContent = "1 quiniela";
+  const cost = Number(state.config.cost) || 200;
+  const savedCount = state.savedEntries.length;
+  const pickedCount = Object.keys(state.currentPicks).length;
+
+  let qty = 1;
+  let subLabel = "1 quiniela";
+  if (savedCount > 0 && pickedCount === 0) {
+    qty = savedCount;
+    subLabel = `${savedCount} quiniela${savedCount === 1 ? "" : "s"} guardada${savedCount === 1 ? "" : "s"}`;
+  } else if (savedCount > 0 && pickedCount > 0) {
+    qty = savedCount + 1;
+    subLabel = `${qty} quinielas (${savedCount} guardada${savedCount === 1 ? "" : "s"} + actual)`;
+  }
+
+  const total = qty * cost;
+  document.getElementById("totalEntriesLabel").textContent = subLabel;
   document.getElementById("totalAmountLabel").textContent = "$" + total.toLocaleString("es-MX");
+
+  const sendBtn = document.getElementById("sendBtn");
+  if (sendBtn && !state.config.submissionsClosed && !sendBtn.disabled) {
+    sendBtn.textContent =
+      qty > 1
+        ? `📲 Enviar ${qty} quinielas juntas por WhatsApp`
+        : "📲 Enviar quiniela por WhatsApp";
+  }
 }
 
 function validateCurrent() {
@@ -414,7 +631,7 @@ function validateCurrent() {
   }
   const name = document.getElementById("playerName").value.trim();
   if (!name) {
-    showError("Escribe tu nombre o apodo antes de enviar.");
+    showError("Escribe tu nombre o apodo antes de continuar.");
     const inp = document.getElementById("playerName");
     inp.focus();
     inp.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -440,7 +657,7 @@ function buildWhatsAppMessage(entries) {
     lines.push(`📋 Clave: ${entry.picks.join("")}`);
     lines.push("────────────────");
   });
-  lines.push(`💰 *Total (${entries.length}): $${entries.length * c.cost} MXN*`);
+  lines.push(`💰 *Total (${entries.length} quiniela${entries.length === 1 ? "" : "s"}): $${(entries.length * c.cost).toLocaleString("es-MX")} MXN*`);
   return lines.join("\n");
 }
 
@@ -450,19 +667,37 @@ async function handleSendWhatsApp() {
     showError("La recepción de quinielas ya está cerrada.");
     return;
   }
-  if (!validateCurrent()) return;
 
-  const name = document.getElementById("playerName").value.trim();
-  const allEntries = [
-    {
-      name,
-      picks: state.config.matches.map((_, i) => state.currentPicks[i])
-    }
-  ];
+  const totalMatches = state.config.matches.length;
+  const pickedCount = Object.keys(state.currentPicks).length;
+  const savedCount = state.savedEntries.length;
+
+  let allEntries = [];
+  if (savedCount > 0 && pickedCount === 0) {
+    allEntries = state.savedEntries.map((e) => ({ name: e.name, picks: [...e.picks] }));
+  } else if (savedCount > 0 && pickedCount > 0 && pickedCount < totalMatches) {
+    const missing = totalMatches - pickedCount;
+    showError(
+      `Tienes una quiniela actual sin terminar (te falta${missing === 1 ? "" : "n"} ${missing} partido${missing === 1 ? "" : "s"}). Complétala o toca "Borrar pronósticos actuales" para enviar solo las ${savedCount} guardada${savedCount === 1 ? "" : "s"}.`
+    );
+    return;
+  } else {
+    if (!validateCurrent()) return;
+    const name = document.getElementById("playerName").value.trim();
+    allEntries = [
+      ...state.savedEntries.map((e) => ({ name: e.name, picks: [...e.picks] })),
+      {
+        name,
+        picks: state.config.matches.map((_, i) => state.currentPicks[i])
+      }
+    ];
+  }
 
   const sendBtn = document.getElementById("sendBtn");
   sendBtn.disabled = true;
-  sendBtn.textContent = "⏳ Registrando quiniela...";
+  sendBtn.textContent = allEntries.length > 1
+    ? `⏳ Registrando ${allEntries.length} quinielas...`
+    : "⏳ Registrando quiniela...";
 
   const apiUrl = (state.config.apiUrl || "").trim();
   if (apiUrl) {
@@ -487,7 +722,7 @@ async function handleSendWhatsApp() {
     } catch (_) {}
   }
 
-  const lastNick = name.toUpperCase();
+  const lastNick = (allEntries[allEntries.length - 1].name || "").toUpperCase();
   try { localStorage.setItem(STORAGE_KEYS.myNick, lastNick); } catch (_) {}
 
   let cloudSaved = false;
@@ -524,16 +759,21 @@ async function handleSendWhatsApp() {
   const cleanPhone = String(state.config.whatsapp || "").replace(/\D/g, "");
   document.getElementById("waPreviewText").textContent = waText;
   document.getElementById("waDirectLink").href = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(waText)}`;
+  const plural = allEntries.length > 1;
   document.getElementById("waSaveStatus").textContent = cloudSaved
-    ? "✅ ¡Guardada automáticamente en la lista oficial! Ahora toca el botón verde para mandarla al WhatsApp de Nolo."
-    : "✅ Quiniela lista para enviar al WhatsApp de Nolo (y guardada en tu teléfono para revisar en vivo).";
+    ? plural
+      ? `✅ ¡Tus ${allEntries.length} quinielas quedaron guardadas en la lista oficial! Toca el botón verde para enviarlas todas juntas al WhatsApp de Nolo.`
+      : "✅ ¡Guardada automáticamente en la lista oficial! Ahora toca el botón verde para mandarla al WhatsApp de Nolo."
+    : plural
+      ? `✅ Tus ${allEntries.length} quinielas están listas para enviar juntas al WhatsApp de Nolo (y guardadas en tu teléfono).`
+      : "✅ Quiniela lista para enviar al WhatsApp de Nolo (y guardada en tu teléfono para revisar en vivo).";
 
   state.currentPicks = {};
+  state.savedEntries = [];
+  hideSavedToast();
+  sendBtn.disabled = false;
   renderMatches();
   updateLiveIndicators();
-
-  sendBtn.disabled = false;
-  sendBtn.textContent = "📲 Enviar quiniela por WhatsApp";
   toggleModal("waModal", true);
 }
 
@@ -563,6 +803,122 @@ function copyBank() {
 }
 
 // ==================== RESULTADOS EN VIVO ====================
+function parsePrizeAmount(str) {
+  const cleaned = String(str ?? "").replace(/[^0-9.]/g, "");
+  if (!cleaned) return NaN;
+  const val = parseFloat(cleaned);
+  return Number.isFinite(val) ? val : NaN;
+}
+
+function formatMoneyMxn(amount) {
+  const rounded = Math.round(amount * 100) / 100;
+  const isInt = Math.abs(rounded - Math.round(rounded)) < 0.001;
+  return (
+    "$" +
+    rounded.toLocaleString("es-MX", {
+      minimumFractionDigits: isInt ? 0 : 2,
+      maximumFractionDigits: 2
+    })
+  );
+}
+
+function computeFinalPayout(ranked, config) {
+  const paidRanked = ranked.filter((e) => e.paid);
+  const paidScores = [...new Set(paidRanked.map((r) => r.hits))];
+  const firstScore = paidScores[0];
+  const secondScore = paidScores[1];
+
+  const firstWinners = firstScore !== undefined ? paidRanked.filter((r) => r.hits === firstScore) : [];
+  const secondWinners = secondScore !== undefined ? paidRanked.filter((r) => r.hits === secondScore) : [];
+
+  const firstTotal = parsePrizeAmount(config.prize1);
+  const secondTotal = parsePrizeAmount(config.prize2);
+
+  const firstEach = firstWinners.length > 0 && Number.isFinite(firstTotal) ? firstTotal / firstWinners.length : NaN;
+  const secondEach = secondWinners.length > 0 && Number.isFinite(secondTotal) ? secondTotal / secondWinners.length : NaN;
+
+  return {
+    paidCount: paidRanked.length,
+    unpaidCount: ranked.length - paidRanked.length,
+    firstScore,
+    secondScore,
+    firstWinners,
+    secondWinners,
+    firstIds: new Set(firstWinners.map((w) => w.id)),
+    secondIds: new Set(secondWinners.map((w) => w.id)),
+    firstShareText: Number.isFinite(firstEach) ? formatMoneyMxn(firstEach) : String(config.prize1 || ""),
+    secondShareText: Number.isFinite(secondEach) ? formatMoneyMxn(secondEach) : String(config.prize2 || "")
+  };
+}
+
+function renderFinalPayoutCard(payout, isLive) {
+  const box = document.getElementById("finalPayoutBox");
+  if (!box) return;
+  if (isLive || !payout || (payout.paidCount === 0 && payout.unpaidCount === 0)) {
+    box.classList.add("hidden");
+    box.innerHTML = "";
+    return;
+  }
+
+  box.classList.remove("hidden");
+
+  if (payout.paidCount === 0) {
+    box.innerHTML = `
+      <h3 style="margin:0; font-size:17px; font-weight:900; color:#92400e;">🏆 Reparto Oficial de Premios</h3>
+      <p class="help-text" style="margin:0; color:#78350f;">No hay boletos pagados confirmados en esta jornada. Solo los boletos pagados tienen derecho a premio.</p>
+    `;
+    return;
+  }
+
+  const fmtList = (arr) =>
+    arr.map((w) => `<strong>#${w.num || ""} ${escapeHtml(w.name)}</strong>`).join(" · ");
+
+  const firstBadge =
+    payout.firstWinners.length > 1
+      ? `${escapeHtml(payout.firstShareText)} c/u (${payout.firstWinners.length} empatados)`
+      : escapeHtml(payout.firstShareText);
+
+  const secondHtml =
+    payout.secondWinners.length > 0
+      ? `
+        <div class="payout-tier">
+          <div class="payout-tier-head">
+            <span style="font-size:14px; font-weight:900;">🥈 2do Lugar (${escapeHtml(state.config.prize2)}) · ${payout.secondScore} aciertos</span>
+            <span class="payout-amount">${
+              payout.secondWinners.length > 1
+                ? `${escapeHtml(payout.secondShareText)} c/u (${payout.secondWinners.length} empatados)`
+                : escapeHtml(payout.secondShareText)
+            }</span>
+          </div>
+          <div class="payout-winners">${fmtList(payout.secondWinners)}</div>
+        </div>`
+      : `
+        <div class="payout-tier">
+          <div style="font-size:13px; font-weight:700; color:var(--muted);">🥈 2do Lugar: sin participantes en segundo puntaje (todos los boletos pagados empataron en 1er lugar).</div>
+        </div>`;
+
+  const unpaidNote =
+    payout.unpaidCount > 0
+      ? `<p class="help-text" style="margin:0; color:#92400e;">⚠️ ${payout.unpaidCount} boleto${payout.unpaidCount === 1 ? "" : "s"} sin pago confirmado no participa${payout.unpaidCount === 1 ? "" : "n"} en el reparto de premios.</p>`
+      : "";
+
+  box.innerHTML = `
+    <div>
+      <h3 style="margin:0; font-size:17px; font-weight:900; color:#92400e;">🏆 Reparto Oficial de Premios</h3>
+      <p class="help-text" style="margin-top:2px; color:#78350f;">Solo boletos pagados · En caso de empate se reparte en partes iguales automáticamente.</p>
+    </div>
+    <div class="payout-tier gold">
+      <div class="payout-tier-head">
+        <span style="font-size:14px; font-weight:900; color:#92400e;">🥇 1er Lugar (${escapeHtml(state.config.prize1)}) · ${payout.firstScore} aciertos</span>
+        <span class="payout-amount">${firstBadge}</span>
+      </div>
+      <div class="payout-winners">${fmtList(payout.firstWinners)}</div>
+    </div>
+    ${secondHtml}
+    ${unpaidNote}
+  `;
+}
+
 function scoreEntry(entry) {
   let hits = 0;
   let played = 0;
@@ -631,7 +987,13 @@ function renderLiveView() {
       const isGala = isFinalGalaMatch(m, idx);
       const rowCls = isGala ? "official-row final-gala-row" : "official-row";
       const prefix = isGala ? "🏆 " : "";
-      const suffix = isGala ? " · Gran Final" : "";
+      const suffix = isGala
+        ? /ida/i.test(String(m.meta || m.gala || ""))
+          ? " · Final Ida"
+          : /vuelta/i.test(String(m.meta || m.gala || ""))
+          ? " · Final Vuelta"
+          : " · Gran Final"
+        : "";
       return `<div class="${rowCls}"><span class="truncate">${prefix}${idx + 1}. ${escapeHtml(m.home)} vs ${escapeHtml(m.away)}${suffix}</span>${badge}</div>`;
     })
     .join("");
@@ -644,6 +1006,9 @@ function renderLiveView() {
   const uniqueScores = [...new Set(ranked.map((r) => r.hits))];
   const firstScore = uniqueScores[0] ?? -1;
   const secondScore = uniqueScores[1] ?? -1;
+
+  const payout = !isLive ? computeFinalPayout(ranked, state.config) : null;
+  renderFinalPayoutCard(payout, isLive);
 
   const sel = document.getElementById("livePlayerSelect");
   const detailBox = document.getElementById("selectedEntryDetail");
@@ -682,6 +1047,23 @@ function renderLiveView() {
   } else {
     const tier = active.hits === firstScore ? 1 : active.hits === secondScore ? 2 : ranked.findIndex((x) => x.id === active.id) + 1;
     const maxPts = active.hits + remainingCount;
+    let finalPrizeNote = "";
+    if (!isLive && payout) {
+      if (payout.firstIds.has(active.id)) {
+        finalPrizeNote =
+          payout.firstWinners.length > 1
+            ? ` · <strong style="color:#b45309;">🏆 Empate 1er lugar: ${escapeHtml(payout.firstShareText)}</strong>`
+            : ` · <strong style="color:#b45309;">🏆 Ganador 1er lugar: ${escapeHtml(payout.firstShareText)}</strong>`;
+      } else if (payout.secondIds.has(active.id)) {
+        finalPrizeNote =
+          payout.secondWinners.length > 1
+            ? ` · <strong style="color:#075985;">🥈 Empate 2do lugar: ${escapeHtml(payout.secondShareText)}</strong>`
+            : ` · <strong style="color:#075985;">🥈 2do lugar: ${escapeHtml(payout.secondShareText)}</strong>`;
+      } else if (!active.paid) {
+        finalPrizeNote = ` · <strong style="color:#b45309;">Sin derecho a premio (no pagado)</strong>`;
+      }
+    }
+
     detailBox.classList.remove("hidden");
     detailBox.innerHTML = `
     <div class="summary-row" style="flex-wrap:wrap; border-bottom:1px solid var(--border-soft); padding-bottom:10px;">
@@ -692,7 +1074,7 @@ function renderLiveView() {
         </div>
         <div style="font-size:12px; font-weight:700; color:var(--muted);">
           ${isLive ? `Lugar provisional #${tier}` : `Lugar final #${tier}`} ·
-          ${active.paid ? `<span style="color:#15803d;">🎟️ Boleto confirmado</span>` : `<span style="color:#b45309;">⏳ Por confirmar pago</span>`}
+          ${active.paid ? `<span style="color:#15803d;">🎟️ Boleto confirmado</span>` : `<span style="color:#b45309;">⏳ Por confirmar pago</span>`}${finalPrizeNote}
         </div>
       </div>
       <div style="text-align:right;">
@@ -729,29 +1111,44 @@ function renderLiveView() {
   document.getElementById("liveCountBadge").textContent = `${ranked.length} quiniela${ranked.length === 1 ? "" : "s"}`;
   document.getElementById("leaderboardSubtitle").textContent = isLive
     ? `Posiciones provisionales · ${remainingText} — ¡todavía cualquiera puede remontar!`
-    : `Resultados finales · Premios: 1er lugar ${state.config.prize1} y 2do lugar ${state.config.prize2}`;
+    : `Resultados finales · Premios solo a boletos pagados (reparto en partes iguales en caso de empate).`;
 
   const lbEl = document.getElementById("leaderboardList");
   lbEl.innerHTML = visible.length
     ? visible
         .map((e) => {
           const pos = ranked.findIndex((r) => r.id === e.id) + 1;
-          const isFirst = playedCount > 0 && e.hits === firstScore;
-          const isSecond = playedCount > 0 && e.hits === secondScore;
-          const medal = isFirst ? "🥇" : isSecond ? "🥈" : `#${pos}`;
-
+          let medal = `#${pos}`;
           let statusTag = "";
+
           if (isLive) {
+            const isFirst = playedCount > 0 && e.hits === firstScore;
+            const isSecond = playedCount > 0 && e.hits === secondScore;
+            medal = isFirst ? "🥇" : isSecond ? "🥈" : `#${pos}`;
             if (isFirst) statusTag = `<span class="tag tag-lead1">🔥 Va en 1er lugar</span>`;
             else if (isSecond) statusTag = `<span class="tag tag-lead2">⚡ Va en 2do lugar</span>`;
-          } else {
-            if (isFirst) statusTag = `<span class="tag tag-champ1">🏆 Ganador 1er lugar (${escapeHtml(state.config.prize1)})</span>`;
-            else if (isSecond) statusTag = `<span class="tag tag-champ2">🥈 2do lugar (${escapeHtml(state.config.prize2)})</span>`;
+          } else if (payout) {
+            const isPaidFirst = payout.firstIds.has(e.id);
+            const isPaidSecond = payout.secondIds.has(e.id);
+            medal = isPaidFirst ? "🥇" : isPaidSecond ? "🥈" : `#${pos}`;
+            if (isPaidFirst) {
+              statusTag =
+                payout.firstWinners.length > 1
+                  ? `<span class="tag tag-champ1">🏆 Empate 1er lugar (${escapeHtml(payout.firstShareText)} c/u)</span>`
+                  : `<span class="tag tag-champ1">🏆 Ganador 1er lugar (${escapeHtml(payout.firstShareText)})</span>`;
+            } else if (isPaidSecond) {
+              statusTag =
+                payout.secondWinners.length > 1
+                  ? `<span class="tag tag-champ2">🥈 Empate 2do lugar (${escapeHtml(payout.secondShareText)} c/u)</span>`
+                  : `<span class="tag tag-champ2">🥈 2do lugar (${escapeHtml(payout.secondShareText)})</span>`;
+            } else if (!e.paid) {
+              statusTag = `<span class="tag tag-unpaid-final">⚠️ Sin pago · Sin premio</span>`;
+            }
           }
 
           const subLine = !e.paid
-            ? `<div class="lb-sub" style="color:#b45309;">⏳ Boleto #${e.num || ""} · Por confirmar pago</div>`
-            : `<div class="lb-sub">${isLive ? `Boleto #${e.num || ""} · Puede llegar hasta ${e.hits + remainingCount} pts` : `Boleto #${e.num || ""} · Resultado final`}</div>`;
+            ? `<div class="lb-sub" style="color:#b45309;">⏳ Boleto #${e.num || ""} · ${isLive ? "Por confirmar pago" : "Sin pago confirmado"}</div>`
+            : `<div class="lb-sub">${isLive ? `Boleto #${e.num || ""} · Puede llegar hasta ${e.hits + remainingCount} pts` : `Boleto #${e.num || ""} · Boleto confirmado`}</div>`;
 
           const selectedCls = e.id === state.selectedLiveId ? "selected" : "";
           return `
@@ -1182,9 +1579,24 @@ async function saveAdminConfig() {
   state.config.bankInfo = document.getElementById("admBank").value.trim() || state.config.bankInfo;
 
   if (parsed.length > 0) {
-    state.config.matches = parsed;
+    const prevByKey = new Map(
+      (state.config.matches || []).map((m) => [`${m.home}|${m.away}`, m])
+    );
+    state.config.matches = parsed.map((m) => {
+      const prev = prevByKey.get(`${m.home}|${m.away}`);
+      if (prev && (prev.gala || prev.tbdNote)) {
+        return {
+          ...m,
+          ...(prev.gala ? { gala: prev.gala } : {}),
+          ...(prev.galaBadge ? { galaBadge: prev.galaBadge } : {}),
+          ...(prev.tbdNote ? { tbdNote: prev.tbdNote } : {})
+        };
+      }
+      return m;
+    });
     state.officialResults = parsed.map((_, i) => state.officialResults[i] || "");
     state.currentPicks = {};
+    state.savedEntries = [];
   }
 
   const btn = document.getElementById("saveConfigBtn");

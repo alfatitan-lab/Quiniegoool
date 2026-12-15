@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#16a34a" />
   <title>QUINIEGOOOL — Quiniela Oficial</title>
-  <link rel="stylesheet" href="styles.css?v=20261210-final11" />
+  <link rel="stylesheet" href="styles.css?v=20261218-j15" />
 </head>
 <body>
   <div class="app-shell stack-md">
@@ -49,7 +49,7 @@
         <div class="kpi-grid">
           <div class="kpi-box">
             <div class="kpi-label">Costo</div>
-            <div id="hdrCost" class="kpi-value">$100</div>
+            <div id="hdrCost" class="kpi-value">$200</div>
           </div>
           <div class="kpi-box gold">
             <div class="kpi-label">🥇 1er Lugar</div>
@@ -60,6 +60,7 @@
             <div id="hdrPrize2" class="kpi-value">$1,000</div>
           </div>
         </div>
+        <div id="heroCloseStrip" class="close-time-strip hidden"></div>
         <div class="hero-footer">
           <span>✅ Solo sencilla (1 opción por partido)</span>
           <button type="button" class="link-btn" onclick="toggleModal('payModal', true)">
@@ -79,15 +80,26 @@
         </button>
       </section>
 
+      <!-- Aviso de Horarios por Confirmar (Estadio Banorte) -->
+      <section id="scheduleNoticeCard" class="card schedule-notice-card hidden" role="note">
+        <div class="schedule-notice-title">🏟️ Aviso importante — Estadio Banorte</div>
+        <p id="scheduleNoticeText" class="schedule-notice-text"></p>
+      </section>
+
       <!-- Barra de Progreso Fija -->
-      <section class="card progress-card" aria-live="polite">
+      <section id="progressCard" class="card progress-card" aria-live="polite">
         <div class="progress-row">
           <span id="progressLabel">Paso 1: Elige tus resultados</span>
-          <span id="progressCount" class="pill-count">0 / 11</span>
+          <span id="progressCount" class="pill-count">0 / 15</span>
         </div>
         <div class="progress-track">
           <div id="progressBar" class="progress-fill"></div>
         </div>
+        <div id="savedBatchBanner" class="batch-pill-bar hidden">
+          <span id="savedBatchBannerText"></span>
+          <button type="button" class="link-btn" style="font-size:12px;" onclick="scrollToSendSection()">Ver y enviar ↓</button>
+        </div>
+        <div id="savedToast" class="saved-toast hidden" style="margin-top:8px;"></div>
         <button
           id="clearPicksBtn"
           type="button"
@@ -95,7 +107,7 @@
           onclick="clearCurrentPicks()"
           style="width:100%; margin-top:10px; padding:10px 14px; font-size:14px; box-shadow:0 2px 8px rgba(220, 38, 38, 0.28);"
         >
-          🗑️ Borrar todo y empezar de cero
+          🗑️ Borrar pronósticos actuales
         </button>
       </section>
 
@@ -120,16 +132,33 @@
             Con este apodo aparecerás en la tabla y podrás seguir tus aciertos en vivo.
           </p>
         </div>
+
+        <div id="multiActionBox" class="multi-box">
+          <button id="addAnotherBtn" type="button" class="btn btn-dashed" onclick="saveAndAddAnother()">
+            ➕ Guardar esta quiniela y llenar otra
+          </button>
+          <p class="help-text" style="text-align:center;">
+            ¿Llenas varias quinielas juntas (tuyas o de familia/amigos)? Guárdalas aquí y envíalas todas en un solo WhatsApp.
+          </p>
+        </div>
       </section>
 
       <!-- Paso 3: Total y WhatsApp -->
-      <section class="card stack-sm">
+      <section id="sendSection" class="card stack-sm">
+        <div id="savedEntriesBox" class="saved-batch-box hidden stack-sm">
+          <div class="saved-batch-head">
+            <span id="savedEntriesTitle">🎟️ Quinielas guardadas (0)</span>
+            <button type="button" class="link-btn" style="font-size:12px; color:#b91c1c;" onclick="clearSavedEntries()">Vaciar lista</button>
+          </div>
+          <div id="savedEntriesList" class="stack-sm"></div>
+        </div>
+
         <div class="summary-row">
           <div>
             <div style="font-size:12px; font-weight:800; color:var(--muted); text-transform:uppercase;">Total a pagar</div>
             <div id="totalEntriesLabel" style="font-size:14px; font-weight:700; color:var(--muted);">1 quiniela</div>
           </div>
-          <div id="totalAmountLabel" class="total-big">$100</div>
+          <div id="totalAmountLabel" class="total-big">$200</div>
         </div>
 
         <div id="errorBanner" class="error-banner hidden" role="alert"></div>
@@ -168,9 +197,13 @@
         </div>
 
         <div id="cloudNotice" class="hidden" style="font-size:12px; font-weight:700; background:var(--amber-soft); border:1px solid var(--amber-border); color:var(--amber-text); padding:8px 11px; border-radius:12px;"></div>
+        <div id="liveScheduleNotice" class="hidden" style="font-size:12px; font-weight:700; background:var(--amber-soft); border:1.5px solid #f59e0b; color:#78350f; padding:8px 11px; border-radius:12px;"></div>
 
         <div id="officialStrip" class="grid-2"></div>
       </div>
+
+      <!-- Reparto Oficial de Premios (se muestra automáticamente al finalizar la jornada) -->
+      <div id="finalPayoutBox" class="card payout-card stack-sm hidden"></div>
 
       <!-- Revisa tu quiniela -->
       <div class="card stack-sm" style="border-color: var(--emerald-border);">
@@ -425,8 +458,8 @@
     </div>
   </div>
 
-  <script src="config.js?v=20261210-visits"></script>
-  <script src="crests.js?v=20261210-visits"></script>
-  <script src="app.js?v=20261210-final11"></script>
+  <script src="config.js?v=20261218-j15"></script>
+  <script src="crests.js?v=20261218-j15"></script>
+  <script src="app.js?v=20261218-j15"></script>
 </body>
 </html>

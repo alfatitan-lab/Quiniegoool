@@ -75,6 +75,21 @@ window.getTeamCrestSvg = function (teamName) {
   if (k.includes("rayo") || k.includes("vallecan")) {
     return shield(`<rect width="40" height="44" fill="#fff"/><polygon points="2,6 10,6 38,34 38,40 30,40 2,12" fill="#dc2626"/><text x="20" y="24" text-anchor="middle" font-size="9.5" font-weight="900" fill="#111827" stroke="#fff" stroke-width="0.6" font-family="sans-serif">RVM</text>`, "#dc2626");
   }
+  if (k.includes("valencia")) {
+    return shield(`<rect width="40" height="14" fill="#111827"/><path d="M8 9 Q14 4 20 8 Q26 4 32 9 Q26 11 20 10 Q14 11 8 9 Z" fill="#f97316"/><rect y="14" width="40" height="12" fill="#f97316"/><text x="20" y="23" text-anchor="middle" font-size="9.5" font-weight="900" fill="#fff" font-family="sans-serif">VCF</text><rect y="26" width="40" height="18" fill="#facc15"/><rect x="10" y="26" width="5" height="18" fill="#dc2626"/><rect x="25" y="26" width="5" height="18" fill="#dc2626"/>`, "#111827");
+  }
+  if (k.includes("espanyol")) {
+    return circle(`<circle cx="20" cy="20" r="18" fill="#fff"/><rect x="6" width="6" height="40" fill="#0284c7"/><rect x="17" width="6" height="40" fill="#0284c7"/><rect x="28" width="6" height="40" fill="#0284c7"/><circle cx="20" cy="20" r="17.5" fill="none" stroke="#dc2626" stroke-width="3.2"/><rect x="5" y="14.5" width="30" height="11" rx="3" fill="#0369a1"/><text x="20" y="22.5" text-anchor="middle" font-size="8" font-weight="900" fill="#facc15" font-family="sans-serif">RCDE</text>`, "#ca8a04");
+  }
+  if (k.includes("osasuna")) {
+    return shield(`<rect width="40" height="44" fill="#b91c1c"/><rect y="0" width="40" height="11" fill="#facc15"/><text x="20" y="9" text-anchor="middle" font-size="8" font-weight="900" fill="#1e3a8a" font-family="sans-serif">♛</text><rect y="27" width="40" height="17" fill="#1e3a8a"/><text x="20" y="23" text-anchor="middle" font-size="9.5" font-weight="900" fill="#fff" font-family="sans-serif">OSA</text>`, "#1e3a8a");
+  }
+  if (k.includes("celta")) {
+    return shield(`<rect width="40" height="44" fill="#7dd3fc"/><rect x="18" y="6" width="4" height="32" fill="#dc2626"/><rect x="10" y="14" width="20" height="4" fill="#dc2626"/><rect y="25" width="40" height="10" fill="#0369a1"/><text x="20" y="32.5" text-anchor="middle" font-size="8.5" font-weight="900" fill="#fff" font-family="sans-serif">CEL</text>`, "#0284c7");
+  }
+  if (k.includes("athletic")) {
+    return shield(`<rect width="40" height="44" fill="#fff"/><rect x="4" width="6.5" height="44" fill="#dc2626"/><rect x="16.8" width="6.5" height="44" fill="#dc2626"/><rect x="29.5" width="6.5" height="44" fill="#dc2626"/><rect width="20" height="15" fill="#111827"/><text x="10" y="11" text-anchor="middle" font-size="7.5" font-weight="900" fill="#facc15" font-family="sans-serif">AC</text><rect y="22" width="40" height="10" fill="#111827"/><text x="20" y="29.5" text-anchor="middle" font-size="8.5" font-weight="900" fill="#fff" font-family="sans-serif">ATH</text>`, "#111827");
+  }
 
   // Premier League
   if (k.includes("chelsea")) {
@@ -122,6 +137,9 @@ window.getTeamCrestSvg = function (teamName) {
   if (k.includes("tottenham")) {
     return shield(`<rect width="40" height="44" fill="#fff"/><rect y="28" width="40" height="16" fill="#0f2957"/><text x="20" y="22" text-anchor="middle" font-size="10.5" font-weight="900" fill="#0f2957" font-family="sans-serif">TOT</text>`, "#0f2957");
   }
+  if (k.includes("nottingham") || k.includes("forest")) {
+    return shield(`<rect width="40" height="44" fill="#dd0000"/><text x="20" y="10" text-anchor="middle" font-size="7.5" font-weight="900" fill="#facc15" font-family="sans-serif">★ ★</text><circle cx="20" cy="18" r="6" fill="#fff"/><rect x="18.2" y="21" width="3.6" height="8" fill="#fff"/><text x="20" y="36.5" text-anchor="middle" font-size="7.5" font-weight="900" fill="#fff" font-family="sans-serif">NFFC</text>`, "#991b1b");
+  }
 
   // Europa / Internacional (Media Semana)
   if (k.includes("palmeiras")) {
@@ -162,6 +180,12 @@ window.getTeamCrestSvg = function (teamName) {
   }
   if (k.includes("ac milan") || ((k.includes("milan") || k.includes("milán")) && !k.includes("inter"))) {
     return circle(`<circle cx="20" cy="20" r="18" fill="#111827"/><rect x="3" y="0" width="5.5" height="40" fill="#dc2626"/><rect x="12" y="0" width="5.5" height="40" fill="#dc2626"/><rect x="20" y="0" width="20" height="40" fill="#fff"/><rect x="27.5" y="0" width="5" height="40" fill="#dc2626"/><rect x="20" y="17.5" width="20" height="5" fill="#dc2626"/><rect x="4" y="26" width="32" height="9" fill="#111827"/><text x="20" y="33" text-anchor="middle" font-size="7.5" font-weight="900" fill="#facc15" font-family="sans-serif">ACM</text>`, "#111827");
+  }
+  if (k.includes("juventus") || k.includes("juve")) {
+    return shield(`<rect width="40" height="44" fill="#fff"/><rect x="4" width="6.5" height="44" fill="#111827"/><rect x="16.8" width="6.5" height="44" fill="#111827"/><rect x="29.5" width="6.5" height="44" fill="#111827"/><rect y="14" width="40" height="12" fill="#111827"/><text x="20" y="23.5" text-anchor="middle" font-size="10" font-weight="900" fill="#facc15" font-family="sans-serif">JUV</text>`, "#111827");
+  }
+  if (k.includes("atalanta")) {
+    return circle(`<circle cx="20" cy="20" r="18" fill="#111827"/><rect x="5" width="6" height="40" fill="#1d4ed8"/><rect x="17" width="6" height="40" fill="#1d4ed8"/><rect x="29" width="6" height="40" fill="#1d4ed8"/><rect x="3" y="14" width="34" height="12" fill="#111827"/><text x="20" y="23" text-anchor="middle" font-size="9.5" font-weight="900" fill="#facc15" font-family="sans-serif">ATA</text>`, "#ca8a04");
   }
 
   // Escudo automático para cualquier equipo nuevo que agregue Nolo en el futuro
