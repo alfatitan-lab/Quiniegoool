@@ -6,8 +6,8 @@ window.QUINIEGOOOL_CONFIG = {
   subtitle: "Diciembre · Viernes 18 a Martes 22",
   whatsapp: "524131182468", // WhatsApp de Nolo (413 118 2468)
   cost: 200,
-  prize1: "$5,000",
-  prize2: "$1,000",
+  prize1: "Por definir",
+  prize2: "Por definir",
   closeNote: "Viernes 18 · 5:00 PM",
   scheduleNotice: "Los partidos #1 (Final Ida) y #15 (Final Vuelta) de Liga MX Femenil tienen horario por confirmar por ajuste de calendario en el Estadio Banorte.",
   deliveryNote: "Al finalizar la jornada del martes 22 de diciembre",
