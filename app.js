@@ -253,7 +253,7 @@ function updateCloudNotices() {
     adminHint.textContent = "✅ Conectado a Google Sheets: todos los cambios se publican en vivo para todos los celulares.";
   } else {
     notice.classList.remove("hidden");
-    notice.textContent = "ℹ️ Modo local activo: las quinielas se envían directo al WhatsApp de Nolo. Conecta tu Google Sheet en config.js (ver README.md) para sincronizar todos los celulares en tiempo real.";
+    notice.textContent = "ℹ️ Modo local activo: las quinielas se envían directo al WhatsApp de Quiniegoool. Conecta tu Google Sheet en config.js (ver README.md) para sincronizar todos los celulares en tiempo real.";
     adminHint.textContent = "Modo local: conecta apiUrl en config.js para que lo que guardes aquí se refleje en todos los teléfonos.";
   }
 }
@@ -762,11 +762,11 @@ async function handleSendWhatsApp() {
   const plural = allEntries.length > 1;
   document.getElementById("waSaveStatus").textContent = cloudSaved
     ? plural
-      ? `✅ ¡Tus ${allEntries.length} quinielas quedaron guardadas en la lista oficial! Toca el botón verde para enviarlas todas juntas al WhatsApp de Nolo.`
-      : "✅ ¡Guardada automáticamente en la lista oficial! Ahora toca el botón verde para mandarla al WhatsApp de Nolo."
+      ? `✅ ¡Tus ${allEntries.length} quinielas quedaron guardadas en la lista oficial! Toca el botón verde para enviarlas todas juntas al WhatsApp de Quiniegoool.`
+      : "✅ ¡Guardada automáticamente en la lista oficial! Ahora toca el botón verde para mandarla al WhatsApp de Quiniegoool."
     : plural
-      ? `✅ Tus ${allEntries.length} quinielas están listas para enviar juntas al WhatsApp de Nolo (y guardadas en tu teléfono).`
-      : "✅ Quiniela lista para enviar al WhatsApp de Nolo (y guardada en tu teléfono para revisar en vivo).";
+      ? `✅ Tus ${allEntries.length} quinielas están listas para enviar juntas al WhatsApp de Quiniegoool (y guardadas en tu teléfono).`
+      : "✅ Quiniela lista para enviar al WhatsApp de Quiniegoool (y guardada en tu teléfono para revisar en vivo).";
 
   state.currentPicks = {};
   state.savedEntries = [];
