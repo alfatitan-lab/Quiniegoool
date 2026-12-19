@@ -6,8 +6,8 @@ window.QUINIEGOOOL_CONFIG = {
   subtitle: "Diciembre · Viernes 18 a Martes 22",
   whatsapp: "524131182468", // WhatsApp de Nolo (413 118 2468)
   cost: 200,
-  prize1: "Por determinar",
-  prize2: "Por determinar",
+  prize1: "$10,000",
+  prize2: "$1,000",
   closeNote: "Viernes 18 · 5:00 PM",
   scheduleNotice: "",
   deliveryNote: "Al finalizar la jornada del martes 22 de diciembre",
@@ -16,9 +16,16 @@ window.QUINIEGOOOL_CONFIG = {
 
   // Identificador de jornada actual (evita mezclar datos/boletos de jornadas anteriores en Google Sheets)
   jornadaId: "2026-12-18-22-15p",
-  jornadaStartedAt: 1797500000000,
-  submissionsClosed: false,
-  deletedIds: ["q-1797352125203-88", "q-1797356566952-89", "q-1797465959865-90"],
+  jornadaStartedAt: 1797640000000,
+  submissionsClosed: true,
+  deletedIds: [
+    "q-1797352125203-88",
+    "q-1797356566952-89",
+    "q-1797465959865-90",
+    "q-1797603974205-91",
+    "q-1797606189537-92",
+    "q-1797625627809-93"
+  ],
 
   // Pega aquí la URL de tu Google Apps Script Web App (ver README.md) para activar
   // guardado automático en Google Sheets + resultados en vivo para todos los celulares.
@@ -62,7 +69,7 @@ window.QUINIEGOOOL_CONFIG = {
   // Marcadores oficiales por defecto (15 partidos pendientes al inicio de la jornada)
   initialOfficialResults: ["", "", "", "", "", "", "", "", "", "", "", "", "", "", ""],
 
-  // Participantes precargados de la hoja oficial (20 quinielas · ILON MUSK y MARROQUÍN verificados sin duplicar)
+  // Participantes precargados de la hoja oficial (70 quinielas verificadas sin duplicados)
   seedEntries: [
     { id: "seed-j15-1", num: 1, name: "ALEJANDRO", picks: ["E","L","L","V","V","V","L","L","L","V","L","E","V","L","L"], paid: true },
     { id: "seed-j15-2", num: 2, name: "ILON MUSK", picks: ["L","L","L","V","V","L","L","E","E","V","L","L","L","E","L"], paid: true },
@@ -83,6 +90,56 @@ window.QUINIEGOOOL_CONFIG = {
     { id: "seed-j15-17", num: 17, name: "MARROQUÍN", picks: ["L","L","L","V","V","V","E","L","V","V","L","L","L","L","L"], paid: true },
     { id: "seed-j15-18", num: 18, name: "LALO JC", picks: ["E","L","E","V","V","E","E","L","L","L","E","L","L","L","L"], paid: true },
     { id: "seed-j15-19", num: 19, name: "NACHO GP", picks: ["E","L","E","V","V","E","L","V","L","L","L","V","L","L","L"], paid: true },
-    { id: "seed-j15-20", num: 20, name: "IAN ALEX", picks: ["E","L","L","V","V","V","L","E","E","V","L","V","L","L","V"], paid: true }
+    { id: "seed-j15-20", num: 20, name: "IAN ALEX", picks: ["E","L","L","V","V","V","L","E","E","V","L","V","L","L","V"], paid: true },
+    { id: "seed-j15-21", num: 21, name: "MANELIN", picks: ["L","L","L","V","V","L","L","L","L","L","L","L","L","L","L"], paid: true },
+    { id: "seed-j15-22", num: 22, name: "ANDRES", picks: ["E","L","L","V","E","E","L","E","L","V","L","L","L","L","L"], paid: true },
+    { id: "seed-j15-23", num: 23, name: "A- MENDOZA", picks: ["E","V","L","L","V","E","E","E","V","V","V","V","V","E","L"], paid: true },
+    { id: "seed-j15-24", num: 24, name: "MALARAZA", picks: ["L","L","L","V","V","E","L","V","L","E","L","L","L","L","L"], paid: true },
+    { id: "seed-j15-25", num: 25, name: "EL TAL", picks: ["L","L","L","V","E","V","L","V","V","V","L","V","L","L","L"], paid: true },
+    { id: "seed-j15-26", num: 26, name: "FELIZ VIDAD", picks: ["E","L","L","V","E","L","L","E","E","V","L","V","L","L","L"], paid: true },
+    { id: "seed-j15-27", num: 27, name: "JUAN POLLOS", picks: ["E","L","E","E","V","E","L","E","V","V","V","L","L","L","L"], paid: true },
+    { id: "seed-j15-28", num: 28, name: "GIGANTITO", picks: ["E","L","V","V","V","E","L","L","E","V","V","V","L","L","L"], paid: true },
+    { id: "seed-j15-29", num: 29, name: "GIGANTITO", picks: ["V","L","V","V","V","V","V","L","V","V","L","E","L","V","L"], paid: true },
+    { id: "seed-j15-30", num: 30, name: "NESTOR N.P", picks: ["E","L","V","V","V","V","L","L","E","V","L","E","E","L","L"], paid: true },
+    { id: "seed-j15-31", num: 31, name: "PICHUECA", picks: ["L","L","V","E","E","E","E","L","L","L","E","E","L","L","E"], paid: true },
+    { id: "seed-j15-32", num: 32, name: "PASTEL", picks: ["L","L","V","V","V","E","L","L","E","L","L","V","L","L","V"], paid: true },
+    { id: "seed-j15-33", num: 33, name: "VIEJOSNARF", picks: ["V","L","E","V","V","V","L","L","E","L","L","E","L","E","L"], paid: true },
+    { id: "seed-j15-34", num: 34, name: "LOS FEOS", picks: ["V","L","L","E","V","V","L","L","V","V","L","E","V","L","L"], paid: true },
+    { id: "seed-j15-35", num: 35, name: "MATAMOROS", picks: ["V","L","E","V","V","E","L","L","V","E","L","L","L","L","L"], paid: true },
+    { id: "seed-j15-36", num: 36, name: "CHAPARRA", picks: ["E","L","E","V","V","L","L","L","V","V","L","V","L","V","E"], paid: true },
+    { id: "seed-j15-37", num: 37, name: "FANIO", picks: ["L","L","L","E","V","V","V","L","L","V","L","L","L","L","E"], paid: true },
+    { id: "seed-j15-38", num: 38, name: "RICARDO", picks: ["E","L","L","V","V","V","V","L","V","E","L","L","L","V","L"], paid: true },
+    { id: "seed-j15-39", num: 39, name: "LOTTAR", picks: ["L","L","V","L","E","V","E","L","L","E","L","E","L","E","L"], paid: true },
+    { id: "seed-j15-40", num: 40, name: "KIMURA", picks: ["E","L","E","E","V","E","L","E","E","L","E","L","L","V","L"], paid: true },
+    { id: "seed-j15-41", num: 41, name: "EL TEXAS", picks: ["E","L","E","V","V","V","L","E","L","L","L","V","L","E","L"], paid: true },
+    { id: "seed-j15-42", num: 42, name: "VALE TACOS", picks: ["L","L","L","E","V","L","L","E","L","L","L","L","E","L","L"], paid: true },
+    { id: "seed-j15-43", num: 43, name: "GM", picks: ["V","L","E","V","V","V","L","L","E","L","L","E","L","V","L"], paid: true },
+    { id: "seed-j15-44", num: 44, name: "C.R.E", picks: ["E","L","L","E","V","E","L","L","E","E","L","L","L","E","L"], paid: true },
+    { id: "seed-j15-45", num: 45, name: "MUS", picks: ["E","L","L","V","V","E","L","L","E","V","L","E","L","L","L"], paid: true },
+    { id: "seed-j15-46", num: 46, name: "POTRILLO", picks: ["L","L","L","E","V","V","V","E","L","L","L","E","L","L","L"], paid: true },
+    { id: "seed-j15-47", num: 47, name: "#1", picks: ["L","L","L","E","V","L","L","L","V","E","L","L","L","L","L"], paid: true },
+    { id: "seed-j15-48", num: 48, name: "MARTINEZ", picks: ["L","L","L","V","V","L","L","L","L","L","L","V","L","L","E"], paid: true },
+    { id: "seed-j15-49", num: 49, name: "PARTICIPANTE", picks: ["E","L","E","V","V","V","L","L","L","E","L","L","L","L","L"], paid: true },
+    { id: "seed-j15-50", num: 50, name: "PARTICIPANTE", picks: ["E","L","L","E","V","V","E","E","E","E","L","L","L","L","E"], paid: true },
+    { id: "seed-j15-51", num: 51, name: "MUÑECO", picks: ["L","L","L","V","V","V","L","L","L","E","L","L","L","L","L"], paid: true },
+    { id: "seed-j15-52", num: 52, name: "MUÑECO", picks: ["L","L","E","E","V","V","L","L","E","L","L","L","L","L","L"], paid: true },
+    { id: "seed-j15-53", num: 53, name: "JARDZ", picks: ["E","L","L","V","V","V","L","E","L","E","L","L","L","L","L"], paid: true },
+    { id: "seed-j15-54", num: 54, name: "JARDZ", picks: ["E","L","L","E","V","E","E","E","E","L","L","E","L","L","L"], paid: true },
+    { id: "seed-j15-55", num: 55, name: "JARDZ", picks: ["L","L","L","V","V","E","L","L","L","L","L","L","L","E","L"], paid: true },
+    { id: "seed-j15-56", num: 56, name: "PPP", picks: ["E","L","L","V","V","V","E","E","E","L","L","L","L","E","L"], paid: true },
+    { id: "seed-j15-57", num: 57, name: "CHOLON", picks: ["L","L","L","L","L","L","L","L","L","V","E","V","L","L","L"], paid: true },
+    { id: "seed-j15-58", num: 58, name: "AMERIYARIS", picks: ["E","L","E","E","V","E","V","E","V","V","E","L","L","L","L"], paid: true },
+    { id: "seed-j15-59", num: 59, name: "LALOTE", picks: ["L","L","L","L","V","L","E","E","V","V","L","E","L","L","L"], paid: true },
+    { id: "seed-j15-60", num: 60, name: "CACHAMAN", picks: ["V","L","L","V","V","L","L","V","L","V","V","V","L","L","V"], paid: true },
+    { id: "seed-j15-61", num: 61, name: "TAVO", picks: ["E","L","E","E","V","V","L","E","V","V","L","E","L","L","L"], paid: true },
+    { id: "seed-j15-62", num: 62, name: "GERARDO V", picks: ["L","L","L","V","V","E","L","V","L","V","L","V","L","L","V"], paid: true },
+    { id: "seed-j15-63", num: 63, name: "CAGUAMA", picks: ["V","L","E","V","V","V","V","E","L","V","L","L","L","E","L"], paid: true },
+    { id: "seed-j15-64", num: 64, name: "LUISCARNICERIA", picks: ["L","L","L","E","V","L","L","L","L","V","L","L","L","L","L"], paid: true },
+    { id: "seed-j15-65", num: 65, name: "AGUILAS", picks: ["E","E","L","L","V","E","V","L","V","L","E","L","V","E","L"], paid: true },
+    { id: "seed-j15-66", num: 66, name: "MONO", picks: ["L","L","L","E","V","V","L","E","L","E","L","L","L","E","L"], paid: true },
+    { id: "seed-j15-67", num: 67, name: "PANADERO", picks: ["V","L","L","V","V","L","L","L","L","L","V","V","L","L","L"], paid: true },
+    { id: "seed-j15-68", num: 68, name: "C-7", picks: ["V","L","L","E","V","L","L","E","L","V","L","E","L","L","L"], paid: true },
+    { id: "seed-j15-69", num: 69, name: "POBREPOLLO", picks: ["L","L","L","V","V","L","V","V","V","V","L","L","E","L","L"], paid: true },
+    { id: "seed-j15-70", num: 70, name: "SANFRANCISCO", picks: ["E","L","V","V","V","E","V","V","V","V","V","V","L","L","L"], paid: true }
   ]
 };
