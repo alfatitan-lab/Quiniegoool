@@ -22,7 +22,10 @@ let state = {
   cloudMode: false,
   cloudConfigSynced: false,
   visits: null,
-  todayKey: ""
+  todayKey: "",
+  prevSearch: "",
+  prevShowAll: false,
+  prevSelectedNum: null
 };
 
 function getEntryTimestamp(entry) {
@@ -84,6 +87,7 @@ async function syncConfigToCloud() {
 function stripSeedFromConfig(cfg) {
   const copy = JSON.parse(JSON.stringify(cfg || {}));
   delete copy.seedEntries;
+  delete copy.previousArchive;
   delete copy.apiUrl;
   delete copy.adminPin;
   return copy;
@@ -205,7 +209,8 @@ async function refreshFromCloud(showFeedback) {
           apiUrl,
           seedEntries: base.seedEntries,
           jornadaStartedAt: base.jornadaStartedAt,
-          previousWinners: data.config.previousWinners || base.previousWinners || null
+          previousWinners: data.config.previousWinners || base.previousWinners || null,
+          previousArchive: base.previousArchive || null
         };
       }
       if (cloudMatchesJornada && Array.isArray(data.officialResults)) {
@@ -312,6 +317,85 @@ function renderHeader() {
   renderClosedState();
 }
 
+let prevArchiveCache = { src: null, data: null };
+
+function getPrevArchiveData() {
+  const base = window.QUINIEGOOOL_CONFIG || {};
+  const raw = (state.config && state.config.previousArchive) || base.previousArchive || null;
+  if (!raw || !Array.isArray(raw.matches) || !Array.isArray(raw.entries) || raw.entries.length === 0) {
+    return null;
+  }
+  if (prevArchiveCache.src === raw && prevArchiveCache.data) return prevArchiveCache.data;
+
+  const official = String(raw.officialResults || "");
+  const matches = raw.matches.map((m) => (Array.isArray(m) ? [m[0], m[1]] : [m.home, m.away]));
+  const ranked = raw.entries
+    .map((item) => {
+      const num = Array.isArray(item) ? Number(item[0]) : Number(item.num);
+      const name = Array.isArray(item) ? String(item[1] || "") : String(item.name || "");
+      const picks = Array.isArray(item) ? String(item[2] || "") : Array.isArray(item.picks) ? item.picks.join("") : String(item.picks || "");
+      let hits = 0;
+      for (let i = 0; i < official.length; i++) {
+        if (official[i] && picks[i] === official[i]) hits++;
+      }
+      return { num, name, picks, hits, misses: official.length - hits };
+    })
+    .sort((a, b) => b.hits - a.hits || a.num - b.num);
+
+  let prevHits = -1;
+  let rank = 0;
+  ranked.forEach((e, idx) => {
+    if (e.hits !== prevHits) {
+      rank = idx + 1;
+      prevHits = e.hits;
+    }
+    e.rank = rank;
+  });
+
+  const data = { official, matches, ranked };
+  prevArchiveCache = { src: raw, data };
+  return data;
+}
+
+function openPrevWinnersModal() {
+  state.prevSearch = "";
+  state.prevShowAll = false;
+  state.prevSelectedNum = null;
+  const inp = document.getElementById("prevWinnersSearch");
+  if (inp) inp.value = "";
+  renderPrevModalView();
+  toggleModal("prevWinnersModal", true);
+}
+
+function closePrevWinnersModal() {
+  state.prevSearch = "";
+  state.prevShowAll = false;
+  state.prevSelectedNum = null;
+  const inp = document.getElementById("prevWinnersSearch");
+  if (inp) inp.value = "";
+  toggleModal("prevWinnersModal", false);
+}
+
+function onPrevWinnersSearchInput(val) {
+  state.prevSearch = String(val || "");
+  renderPrevModalView();
+}
+
+function togglePrevShowAll(show) {
+  state.prevShowAll = !!show;
+  renderPrevModalView();
+}
+
+function openPrevEntryDetail(num) {
+  state.prevSelectedNum = Number(num);
+  renderPrevModalView();
+}
+
+function closePrevEntryDetail() {
+  state.prevSelectedNum = null;
+  renderPrevModalView();
+}
+
 function renderPreviousWinners() {
   const base = window.QUINIEGOOOL_CONFIG || {};
   const pw = (state.config && state.config.previousWinners) || base.previousWinners || null;
@@ -319,9 +403,8 @@ function renderPreviousWinners() {
   const barText = document.getElementById("prevWinnersBarText");
   const titleEl = document.getElementById("prevWinnersModalTitle");
   const subEl = document.getElementById("prevWinnersModalSub");
-  const bodyEl = document.getElementById("prevWinnersModalBody");
   const closeBtn = document.getElementById("prevWinnersCloseBtn");
-  if (!barBtn || !bodyEl) return;
+  if (!barBtn) return;
 
   const hasFirst = pw && pw.firstPlace && Array.isArray(pw.firstPlace.winners) && pw.firstPlace.winners.length > 0;
   const hasSecond = pw && pw.secondPlace && Array.isArray(pw.secondPlace.winners) && pw.secondPlace.winners.length > 0;
@@ -336,48 +419,204 @@ function renderPreviousWinners() {
   if (barText) {
     barText.innerHTML = `<strong>Ganadores ${escapeHtml(label)}</strong>${escapeHtml(prizesSuffix)}`;
   }
-  if (titleEl) titleEl.textContent = `🏆 Ganadores · ${label}`;
+  if (titleEl) titleEl.textContent = `🏆 Resultados · ${label}`;
   if (subEl) subEl.textContent = pw.summary || "";
   if (closeBtn) {
     const cost = Number(state.config.cost) || 100;
     closeBtn.textContent = `Entendido, ir a llenar la nueva ($${cost})`;
   }
 
-  const renderTier = (tier, cls, medal, placeLabel) => {
-    if (!tier || !Array.isArray(tier.winners) || tier.winners.length === 0) return "";
-    const count = tier.winners.length;
-    const namesHtml = tier.winners
-      .map((w) => {
-        const numPart = w.num ? ` <span style="color:var(--muted); font-weight:700;">(#${escapeHtml(w.num)})</span>` : "";
-        return `${escapeHtml(w.name)}${numPart}`;
-      })
-      .join(" · ");
-    const hitsPart =
-      tier.hits !== undefined
-        ? `${tier.hits}${tier.totalMatches ? ` de ${tier.totalMatches}` : ""} aciertos${count > 1 ? ` · Empate (${count})` : ""}`
-        : count > 1
-        ? `Empate (${count} ganadores)`
-        : "";
-    const amount = tier.eachPrize || tier.prize || "";
-    const amountLabel = count > 1 && amount ? `${amount} c/u` : amount;
-    const note = count > 1 && tier.prize ? `${tier.prize} repartido` : "Premio íntegro";
-    return `
-      <div class="prev-winner-card ${cls}">
+  renderPrevModalView();
+}
+
+function renderPrevModalView() {
+  const base = window.QUINIEGOOOL_CONFIG || {};
+  const pw = (state.config && state.config.previousWinners) || base.previousWinners || null;
+  const arch = getPrevArchiveData();
+  const mainView = document.getElementById("prevWinnersMainView");
+  const detailView = document.getElementById("prevWinnerDetailView");
+  const bodyEl = document.getElementById("prevWinnersModalBody");
+  const lookupBox = document.getElementById("prevLookupBox");
+  const lookupRes = document.getElementById("prevLookupResults");
+  if (!mainView || !detailView || !bodyEl) return;
+
+  // Vista detalle de un boleto (aciertos y errores partido por partido)
+  if (state.prevSelectedNum !== null && arch) {
+    const entry = arch.ranked.find((e) => e.num === state.prevSelectedNum);
+    if (entry) {
+      mainView.classList.add("hidden");
+      detailView.classList.remove("hidden");
+
+      const firstPrize = (pw && pw.firstPlace && (pw.firstPlace.eachPrize || pw.firstPlace.prize)) || "";
+      const secondPrize = (pw && pw.secondPlace && (pw.secondPlace.eachPrize || pw.secondPlace.prize)) || "";
+      const rankBadge =
+        entry.rank === 1
+          ? `🥇 1er Lugar${firstPrize ? ` · ${firstPrize}` : ""}`
+          : entry.rank === 2
+          ? `🥈 2do Lugar${secondPrize ? ` · ${secondPrize}` : ""}`
+          : `Lugar #${entry.rank} de ${arch.ranked.length}`;
+      const badgeCls = entry.rank <= 2 ? "tag tag-champ1" : "tag";
+      const badgeStyle = entry.rank > 2 ? `style="background:#f1f5f9; color:var(--text); border:1px solid var(--border-soft);"` : "";
+
+      const pickName = (idx, code) => {
+        const pair = arch.matches[idx] || ["Local", "Visita"];
+        if (code === "L") return pair[0];
+        if (code === "E") return "Empate";
+        if (code === "V") return pair[1];
+        return "-";
+      };
+
+      const rowsHtml = arch.matches
+        .map((pair, idx) => {
+          const p = entry.picks[idx] || "-";
+          const off = arch.official[idx] || "";
+          const ok = off && p === off;
+          return `
+            <div class="prev-detail-match ${ok ? "hit" : "miss"}">
+              <div style="min-width:0;">
+                <div class="prev-detail-teams truncate">${idx + 1}. ${escapeHtml(pair[0])} vs ${escapeHtml(pair[1])}</div>
+                <div class="prev-detail-pick">
+                  Eligió: <strong>${escapeHtml(p)} (${escapeHtml(pickName(idx, p))})</strong>${
+                    !ok && off
+                      ? ` · Oficial: <strong class="off-miss">${escapeHtml(off)} (${escapeHtml(pickName(idx, off))})</strong>`
+                      : ""
+                  }
+                </div>
+              </div>
+              <span style="font-size:15px; flex-shrink:0;">${ok ? "✅" : "❌"}</span>
+            </div>`;
+        })
+        .join("");
+
+      detailView.innerHTML = `
+        <div class="prev-detail-head">
+          <button type="button" class="btn btn-secondary" style="padding:7px 11px; font-size:12px;" onclick="closePrevEntryDetail()">
+            ← Volver
+          </button>
+          <span class="${badgeCls}" ${badgeStyle}>${escapeHtml(rankBadge)}</span>
+        </div>
+        <div class="prev-detail-summary">
+          <div style="min-width:0;">
+            <div style="font-size:14px; font-weight:900;" class="truncate">#${entry.num} · ${escapeHtml(entry.name)}</div>
+            <div class="mono" style="font-size:11px; color:var(--muted); margin-top:2px;">${escapeHtml(entry.picks.split("").join(" "))}</div>
+          </div>
+          <div style="text-align:right; flex-shrink:0;">
+            <div style="font-size:13px; font-weight:900; color:#15803d;">✅ ${entry.hits} aciertos</div>
+            <div style="font-size:12px; font-weight:800; color:#b91c1c;">❌ ${entry.misses} errores</div>
+          </div>
+        </div>
+        <div class="prev-detail-scroll stack-sm">${rowsHtml}</div>
+      `;
+      return;
+    }
+  }
+
+  // Vista principal: Ganadores + Buscador rápido (Opción 2)
+  detailView.classList.add("hidden");
+  detailView.innerHTML = "";
+  mainView.classList.remove("hidden");
+
+  const q = state.prevSearch.trim().toLowerCase();
+  const showList = Boolean(arch && (state.prevShowAll || q.length > 0));
+
+  // Mostrar tarjetas de ganadores cuando no está desplegada la lista/búsqueda
+  bodyEl.classList.toggle("hidden", showList);
+  if (!showList && pw) {
+    const renderTier = (tier, cls, medal, placeLabel) => {
+      if (!tier || !Array.isArray(tier.winners) || tier.winners.length === 0) return "";
+      const count = tier.winners.length;
+      const singleNum = count === 1 && tier.winners[0].num && arch ? Number(tier.winners[0].num) : null;
+      const namesHtml = tier.winners
+        .map((w) => {
+          const numPart = w.num ? ` <span style="color:var(--muted); font-weight:700;">(#${escapeHtml(w.num)})</span>` : "";
+          return `${escapeHtml(w.name)}${numPart}`;
+        })
+        .join(" · ");
+      const hitsPart =
+        tier.hits !== undefined
+          ? `${tier.hits}${tier.totalMatches ? ` de ${tier.totalMatches}` : ""} aciertos${count > 1 ? ` · Empate (${count})` : ""}`
+          : count > 1
+          ? `Empate (${count} ganadores)`
+          : "";
+      const amount = tier.eachPrize || tier.prize || "";
+      const amountLabel = count > 1 && amount ? `${amount} c/u` : amount;
+      const note = count > 1 && tier.prize ? `${tier.prize} repartido` : "Premio íntegro";
+      const clickHint = singleNum ? ` · <span class="prev-winner-link">Ver boleto →</span>` : "";
+      const inner = `
         <div style="min-width:0;">
           <div class="prev-winner-place">${medal} ${placeLabel}</div>
           <div class="prev-winner-names">${namesHtml}</div>
-          ${hitsPart ? `<div class="prev-winner-hits">${escapeHtml(hitsPart)}</div>` : ""}
+          ${hitsPart || clickHint ? `<div class="prev-winner-hits">${escapeHtml(hitsPart)}${clickHint}</div>` : ""}
         </div>
         <div class="prev-winner-prize">
           <div class="prev-winner-amount">${escapeHtml(amountLabel)}</div>
           <div class="prev-winner-note">${escapeHtml(note)}</div>
-        </div>
-      </div>`;
-  };
+        </div>`;
 
-  bodyEl.innerHTML =
-    renderTier(pw.firstPlace, "gold", "🥇", "1er Lugar") +
-    renderTier(pw.secondPlace, "silver", "🥈", "2do Lugar");
+      return singleNum
+        ? `<button type="button" class="prev-winner-card ${cls} clickable" onclick="openPrevEntryDetail(${singleNum})">${inner}</button>`
+        : `<div class="prev-winner-card ${cls}">${inner}</div>`;
+    };
+
+    bodyEl.innerHTML =
+      renderTier(pw.firstPlace, "gold", "🥇", "1er Lugar") +
+      renderTier(pw.secondPlace, "silver", "🥈", "2do Lugar");
+  }
+
+  // Buscador rápido + tabla completa (70)
+  if (!lookupBox || !lookupRes) return;
+  if (!arch) {
+    lookupBox.classList.add("hidden");
+    return;
+  }
+  lookupBox.classList.remove("hidden");
+
+  if (!showList) {
+    lookupRes.innerHTML = `
+      <button type="button" class="btn btn-secondary" style="width:100%; padding:10px 12px; font-size:13px;" onclick="togglePrevShowAll(true)">
+        📊 Ver tabla completa de los ${arch.ranked.length} participantes
+      </button>`;
+    return;
+  }
+
+  const filtered = q
+    ? arch.ranked.filter((e) => e.name.toLowerCase().includes(q) || String(e.num).includes(q) || ("#" + e.num).includes(q))
+    : arch.ranked;
+
+  const firstPrize = (pw && pw.firstPlace && (pw.firstPlace.eachPrize || pw.firstPlace.prize)) || "";
+  const secondPrize = (pw && pw.secondPlace && (pw.secondPlace.eachPrize || pw.secondPlace.prize)) || "";
+
+  const metaLeft = q
+    ? `${filtered.length} coincidencia${filtered.length === 1 ? "" : "s"} · Toca para ver boleto`
+    : `Tabla completa (${arch.ranked.length} boletos) · Toca para ver boleto`;
+  const hideBtn = !q
+    ? `<button type="button" class="link-btn" style="font-size:12px;" onclick="togglePrevShowAll(false)">← Ganadores</button>`
+    : "";
+
+  const listHtml = filtered.length
+    ? `<div class="prev-list-scroll stack-sm">${filtered
+        .map((e) => {
+          const rankBadge = e.rank === 1 ? "🥇" : e.rank === 2 ? "🥈" : `#${e.rank}`;
+          const prizeTag = e.rank === 1 && firstPrize ? ` · ${firstPrize}` : e.rank === 2 && secondPrize ? ` · ${secondPrize}` : "";
+          return `
+            <button type="button" class="prev-list-row" onclick="openPrevEntryDetail(${e.num})">
+              <div class="prev-list-left">
+                <span class="prev-list-rank">${rankBadge}</span>
+                <div style="min-width:0;">
+                  <div class="prev-list-name truncate">${escapeHtml(e.name)}</div>
+                  <div class="prev-list-sub">Boleto #${e.num}${escapeHtml(prizeTag)} · Ver detalle →</div>
+                </div>
+              </div>
+              <div style="text-align:right; flex-shrink:0;">
+                <div class="prev-list-pts">${e.hits} pts</div>
+                <div class="prev-list-sub">${e.misses} err.</div>
+              </div>
+            </button>`;
+        })
+        .join("")}</div>`
+    : `<div class="help-text" style="text-align:center; padding:12px 0;">Sin coincidencias. Intenta con otro apodo o folio.</div>`;
+
+  lookupRes.innerHTML = `<div class="prev-lookup-meta"><span>${escapeHtml(metaLeft)}</span>${hideBtn}</div>${listHtml}`;
 }
 
 function renderClosedState() {

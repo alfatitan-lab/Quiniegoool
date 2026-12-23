@@ -41,6 +41,54 @@ window.QUINIEGOOOL_CONFIG = {
     }
   },
 
+  // Archivo compacto de la jornada pasada (Dic 18–22) para consultar lugar, aciertos y errores (no se sube a Google Sheets)
+  previousArchive: {
+    officialResults: "VLVVVLEVEVLLLVE",
+    matches: [
+      ["Monterrey (F)", "América (F)"],
+      ["Barcelona", "Real Sociedad"],
+      ["Valencia", "Espanyol"],
+      ["Osasuna", "Villarreal"],
+      ["Celta de Vigo", "Atlético Madrid"],
+      ["Athletic Club", "Real Betis"],
+      ["AC Milan", "Como"],
+      ["Roma", "Juventus"],
+      ["Atalanta", "Napoli"],
+      ["Brentford", "Newcastle"],
+      ["Liverpool", "Tottenham"],
+      ["Nottingham Forest", "Everton"],
+      ["Arsenal", "Manch. United"],
+      ["Chelsea", "Aston Villa"],
+      ["América (F)", "Monterrey (F)"]
+    ],
+    entries: [
+      [1,"ALEJANDRO","ELLVVVLLLVLEVLL"],[2,"ILON MUSK","LLLVVLLEEVLLLEL"],[3,"RULAS","LLLVVLLLLLLELLL"],
+      [4,"RULAS","ELEVVEELELLLLEL"],[5,"RULAS","VLVLEVVELELELVL"],[6,"PINTO","LLLVVVVLVVLLLLL"],
+      [7,"JUAN 1","LEVLEVELVLVLVEL"],[8,"CARLOS H","VLLVVELVLVLVLVE"],[9,"EL MIKIS","LLEVEVVLLLELLVL"],
+      [10,"LZH","ELLVVELEELLELVL"],[11,"FLACA ISELA","VLLEVEVLLLVLVLL"],[12,"ROGERROGELIO","VLLLVEELLLLLLLL"],
+      [13,"ROGERROGELIO","VLVVVLLVELLELVL"],[14,"ROGERROGELIO","EEEEVEEVELLVLEL"],[15,"MIGUELCALERAS","LLLVLLLLLLELLLL"],
+      [16,"PICOLIN","LLLEELLVEVLVELL"],[17,"MARROQUÍN","LLLVVVELVVLLLLL"],[18,"LALO JC","ELEVVEELLLELLLL"],
+      [19,"NACHO GP","ELEVVELVLLLVLLL"],[20,"IAN ALEX","ELLVVVLEEVLVLLV"],[21,"MANELIN","LLLVVLLLLLLLLLL"],
+      [22,"ANDRES","ELLVEELELVLLLLL"],[23,"A- MENDOZA","EVLLVEEEVVVVVEL"],[24,"MALARAZA","LLLVVELVLELLLLL"],
+      [25,"EL TAL","LLLVEVLVVVLVLLL"],[26,"FELIZ VIDAD","ELLVELLEEVLVLLL"],[27,"JUAN POLLOS","ELEEVELEVVVLLLL"],
+      [28,"GIGANTITO","ELVVVELLEVVVLLL"],[29,"GIGANTITO","VLVVVVVLVVLELVL"],[30,"NESTOR N.P","ELVVVVLLEVLEELL"],
+      [31,"PICHUECA","LLVEEEELLLEELLE"],[32,"PASTEL","LLVVVELLELLVLLV"],[33,"VIEJOSNARF","VLEVVVLLELLELEL"],
+      [34,"LOS FEOS","VLLEVVLLVVLEVLL"],[35,"MATAMOROS","VLEVVELLVELLLLL"],[36,"CHAPARRA","ELEVVLLLVVLVLVE"],
+      [37,"FANIO","LLLEVVVLLVLLLLE"],[38,"RICARDO","ELLVVVVLVELLLVL"],[39,"LOTTAR","LLVLEVELLELELEL"],
+      [40,"KIMURA","ELEEVELEELELLVL"],[41,"EL TEXAS","ELEVVVLELLLVLEL"],[42,"VALE TACOS","LLLEVLLELLLLELL"],
+      [43,"GM","VLEVVVLLELLELVL"],[44,"C.R.E","ELLEVELLEELLLEL"],[45,"MUS","ELLVVELLEVLELLL"],
+      [46,"POTRILLO","LLLEVVVELLLELLL"],[47,"#1","LLLEVLLLVELLLLL"],[48,"MARTINEZ","LLLVVLLLLLLVLLE"],
+      [49,"PARTICIPANTE","ELEVVVLLLELLLLL"],[50,"PARTICIPANTE","ELLEVVEEEELLLLE"],[51,"MUÑECO","LLLVVVLLLELLLLL"],
+      [52,"MUÑECO","LLEEVVLLELLLLLL"],[53,"JARDZ","ELLVVVLELELLLLL"],[54,"JARDZ","ELLEVEEEELLELLL"],
+      [55,"JARDZ","LLLVVELLLLLLLEL"],[56,"PPP","ELLVVVEEELLLLEL"],[57,"CHOLON","LLLLLLLLLVEVLLL"],
+      [58,"AMERIYARIS","ELEEVEVEVVELLLL"],[59,"LALOTE","LLLLVLEEVVLELLL"],[60,"CACHAMAN","VLLVVLLVLVVVLLV"],
+      [61,"TAVO","ELEEVVLEVVLELLL"],[62,"GERARDO V","LLLVVELVLVLVLLV"],[63,"CAGUAMA","VLEVVVVELVLLLEL"],
+      [64,"LUISCARNICERIA","LLLEVLLLLVLLLLL"],[65,"AGUILAS","EELLVEVLVLELVEL"],[66,"MONO","LLLEVVLELELLLEL"],
+      [67,"PANADERO","VLLVVLLLLLVVLLL"],[68,"C-7","VLLEVLLELVLELLL"],[69,"POBREPOLLO","LLLVVLVVVVLLELL"],
+      [70,"SANFRANCISCO","ELVVVEVVVVVVLLL"]
+    ]
+  },
+
   // Pega aquí la URL de tu Google Apps Script Web App (ver README.md) para activar
   // guardado automático en Google Sheets + resultados en vivo para todos los celulares.
   // Si lo dejas vacío "", la página funciona en modo WhatsApp directo + demostración local.

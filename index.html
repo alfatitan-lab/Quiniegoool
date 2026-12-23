@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#16a34a" />
   <title>QUINIEGOOOL — Quiniela Oficial</title>
-  <link rel="stylesheet" href="styles.css?v=20261223-j10" />
+  <link rel="stylesheet" href="styles.css?v=20261223-op2" />
 </head>
 <body>
   <div class="app-shell stack-md">
@@ -70,7 +70,7 @@
       </section>
 
       <!-- Franja discreta: Ganadores de la jornada pasada (Estilo A) -->
-      <button id="prevWinnersBtn" type="button" class="prev-winners-bar hidden" onclick="toggleModal('prevWinnersModal', true)">
+      <button id="prevWinnersBtn" type="button" class="prev-winners-bar hidden" onclick="openPrevWinnersModal()">
         <span class="prev-winners-left">
           <span class="prev-winners-trophy" aria-hidden="true">🏆</span>
           <span id="prevWinnersBarText" class="truncate"></span>
@@ -453,21 +453,40 @@
     </div>
   </div>
 
-  <!-- Modal Ganadores de la Jornada Pasada (Estilo A) -->
-  <div id="prevWinnersModal" class="modal-backdrop hidden" onclick="if(event.target===this) toggleModal('prevWinnersModal', false)">
-    <div class="modal-box stack-sm" style="max-width:400px;">
+  <!-- Modal Ganadores de la Jornada Pasada (Estilo A + Opción 2) -->
+  <div id="prevWinnersModal" class="modal-backdrop hidden" onclick="if(event.target===this) closePrevWinnersModal()">
+    <div class="modal-box stack-sm" style="max-width:440px;">
       <div class="modal-head">
         <div>
           <h3 id="prevWinnersModalTitle">🏆 Ganadores Pasados</h3>
           <p id="prevWinnersModalSub" class="prev-winner-sub"></p>
         </div>
-        <button type="button" class="close-btn" onclick="toggleModal('prevWinnersModal', false)">✕</button>
+        <button type="button" class="close-btn" onclick="closePrevWinnersModal()">✕</button>
       </div>
-      <div id="prevWinnersModalBody" class="stack-sm"></div>
-      <p class="help-text" style="text-align:center; margin:0;">
-        🎉 ¡Felicidades a los ganadores! Ya puedes llenar la nueva quiniela.
-      </p>
-      <button id="prevWinnersCloseBtn" type="button" class="btn btn-whatsapp" style="padding:12px; font-size:14px;" onclick="toggleModal('prevWinnersModal', false)">
+
+      <!-- Vista principal: Ganadores + Buscador rápido -->
+      <div id="prevWinnersMainView" class="stack-sm">
+        <div id="prevWinnersModalBody" class="stack-sm"></div>
+
+        <div id="prevLookupBox" class="prev-lookup-box stack-sm hidden">
+          <div>
+            <label for="prevWinnersSearch" class="prev-lookup-label">🔎 ¿En qué lugar quedaste tú?</label>
+            <input
+              id="prevWinnersSearch"
+              type="text"
+              class="text-input input-sm"
+              placeholder="Escribe tu apodo o folio (ej: JARDZ, RULAS, #29)..."
+              oninput="onPrevWinnersSearchInput(this.value)"
+            />
+          </div>
+          <div id="prevLookupResults" class="stack-sm"></div>
+        </div>
+      </div>
+
+      <!-- Vista detalle de un boleto (aciertos y errores partido por partido) -->
+      <div id="prevWinnerDetailView" class="stack-sm hidden"></div>
+
+      <button id="prevWinnersCloseBtn" type="button" class="btn btn-whatsapp" style="padding:12px; font-size:14px;" onclick="closePrevWinnersModal()">
         Entendido, ir a llenar la nueva ($100)
       </button>
     </div>
@@ -487,8 +506,8 @@
     </div>
   </div>
 
-  <script src="config.js?v=20261223-j10"></script>
-  <script src="crests.js?v=20261223-j10"></script>
-  <script src="app.js?v=20261223-j10"></script>
+  <script src="config.js?v=20261223-op2"></script>
+  <script src="crests.js?v=20261223-op2"></script>
+  <script src="app.js?v=20261223-op2"></script>
 </body>
 </html>
