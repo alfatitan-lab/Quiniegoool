@@ -204,7 +204,8 @@ async function refreshFromCloud(showFeedback) {
           ...data.config,
           apiUrl,
           seedEntries: base.seedEntries,
-          jornadaStartedAt: base.jornadaStartedAt
+          jornadaStartedAt: base.jornadaStartedAt,
+          previousWinners: data.config.previousWinners || base.previousWinners || null
         };
       }
       if (cloudMatchesJornada && Array.isArray(data.officialResults)) {
@@ -307,7 +308,76 @@ function renderHeader() {
     }
   }
 
+  renderPreviousWinners();
   renderClosedState();
+}
+
+function renderPreviousWinners() {
+  const base = window.QUINIEGOOOL_CONFIG || {};
+  const pw = (state.config && state.config.previousWinners) || base.previousWinners || null;
+  const barBtn = document.getElementById("prevWinnersBtn");
+  const barText = document.getElementById("prevWinnersBarText");
+  const titleEl = document.getElementById("prevWinnersModalTitle");
+  const subEl = document.getElementById("prevWinnersModalSub");
+  const bodyEl = document.getElementById("prevWinnersModalBody");
+  const closeBtn = document.getElementById("prevWinnersCloseBtn");
+  if (!barBtn || !bodyEl) return;
+
+  const hasFirst = pw && pw.firstPlace && Array.isArray(pw.firstPlace.winners) && pw.firstPlace.winners.length > 0;
+  const hasSecond = pw && pw.secondPlace && Array.isArray(pw.secondPlace.winners) && pw.secondPlace.winners.length > 0;
+  if (!pw || (!hasFirst && !hasSecond)) {
+    barBtn.classList.add("hidden");
+    return;
+  }
+
+  barBtn.classList.remove("hidden");
+  const label = pw.jornadaLabel || "Jornada anterior";
+  const prizesSuffix = pw.totalPrizesText ? ` · ${pw.totalPrizesText}` : "";
+  if (barText) {
+    barText.innerHTML = `<strong>Ganadores ${escapeHtml(label)}</strong>${escapeHtml(prizesSuffix)}`;
+  }
+  if (titleEl) titleEl.textContent = `🏆 Ganadores · ${label}`;
+  if (subEl) subEl.textContent = pw.summary || "";
+  if (closeBtn) {
+    const cost = Number(state.config.cost) || 100;
+    closeBtn.textContent = `Entendido, ir a llenar la nueva ($${cost})`;
+  }
+
+  const renderTier = (tier, cls, medal, placeLabel) => {
+    if (!tier || !Array.isArray(tier.winners) || tier.winners.length === 0) return "";
+    const count = tier.winners.length;
+    const namesHtml = tier.winners
+      .map((w) => {
+        const numPart = w.num ? ` <span style="color:var(--muted); font-weight:700;">(#${escapeHtml(w.num)})</span>` : "";
+        return `${escapeHtml(w.name)}${numPart}`;
+      })
+      .join(" · ");
+    const hitsPart =
+      tier.hits !== undefined
+        ? `${tier.hits}${tier.totalMatches ? ` de ${tier.totalMatches}` : ""} aciertos${count > 1 ? ` · Empate (${count})` : ""}`
+        : count > 1
+        ? `Empate (${count} ganadores)`
+        : "";
+    const amount = tier.eachPrize || tier.prize || "";
+    const amountLabel = count > 1 && amount ? `${amount} c/u` : amount;
+    const note = count > 1 && tier.prize ? `${tier.prize} repartido` : "Premio íntegro";
+    return `
+      <div class="prev-winner-card ${cls}">
+        <div style="min-width:0;">
+          <div class="prev-winner-place">${medal} ${placeLabel}</div>
+          <div class="prev-winner-names">${namesHtml}</div>
+          ${hitsPart ? `<div class="prev-winner-hits">${escapeHtml(hitsPart)}</div>` : ""}
+        </div>
+        <div class="prev-winner-prize">
+          <div class="prev-winner-amount">${escapeHtml(amountLabel)}</div>
+          <div class="prev-winner-note">${escapeHtml(note)}</div>
+        </div>
+      </div>`;
+  };
+
+  bodyEl.innerHTML =
+    renderTier(pw.firstPlace, "gold", "🥇", "1er Lugar") +
+    renderTier(pw.secondPlace, "silver", "🥈", "2do Lugar");
 }
 
 function renderClosedState() {
@@ -589,7 +659,7 @@ function updateProgress() {
 }
 
 function updateSummary() {
-  const cost = Number(state.config.cost) || 200;
+  const cost = Number(state.config.cost) || 100;
   const savedCount = state.savedEntries.length;
   const pickedCount = Object.keys(state.currentPicks).length;
 

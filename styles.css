@@ -1286,3 +1286,127 @@ html, body {
   color: #92400e;
 }
 
+/* Franja discreta y modal: Ganadores de la jornada pasada (Estilo A) */
+.prev-winners-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 13px;
+  border-radius: 14px;
+  border: 1.5px solid var(--amber-border);
+  background: linear-gradient(90deg, #fffbeb 0%, #fef3c7 100%);
+  color: #78350f;
+  font-size: 13px;
+  font-weight: 800;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(217, 119, 6, 0.08);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+}
+
+.prev-winners-bar:hover {
+  border-color: #f59e0b;
+  box-shadow: 0 4px 12px rgba(217, 119, 6, 0.14);
+}
+
+.prev-winners-bar:active {
+  transform: scale(0.99);
+}
+
+.prev-winners-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.prev-winners-trophy {
+  font-size: 16px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.prev-winners-cta {
+  color: #b45309;
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.prev-winner-sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.prev-winner-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 13px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border-soft);
+  background: var(--subtle);
+}
+
+.prev-winner-card.gold {
+  border-color: var(--emerald-border);
+  background: var(--emerald-soft);
+}
+
+.prev-winner-card.silver {
+  border-color: var(--amber-border);
+  background: var(--amber-soft);
+}
+
+.prev-winner-place {
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--text);
+}
+
+.prev-winner-names {
+  margin-top: 3px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.35;
+}
+
+.prev-winner-hits {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.prev-winner-prize {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.prev-winner-amount {
+  font-size: 16px;
+  font-weight: 900;
+  color: #15803d;
+  line-height: 1.15;
+}
+
+.prev-winner-card.silver .prev-winner-amount {
+  color: #b45309;
+}
+
+.prev-winner-note {
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+

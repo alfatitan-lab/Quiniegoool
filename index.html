@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#16a34a" />
   <title>QUINIEGOOOL — Quiniela Oficial</title>
-  <link rel="stylesheet" href="styles.css?v=20261218-j15" />
+  <link rel="stylesheet" href="styles.css?v=20261223-j10" />
 </head>
 <body>
   <div class="app-shell stack-md">
@@ -49,15 +49,15 @@
         <div class="kpi-grid">
           <div class="kpi-box">
             <div class="kpi-label">Costo</div>
-            <div id="hdrCost" class="kpi-value">$200</div>
+            <div id="hdrCost" class="kpi-value">$100</div>
           </div>
           <div class="kpi-box gold">
             <div class="kpi-label">🥇 1er Lugar</div>
-            <div id="hdrPrize1" class="kpi-value">Por definir</div>
+            <div id="hdrPrize1" class="kpi-value">Por determinar</div>
           </div>
           <div class="kpi-box">
             <div class="kpi-label">🥈 2do Lugar</div>
-            <div id="hdrPrize2" class="kpi-value">Por definir</div>
+            <div id="hdrPrize2" class="kpi-value">Por determinar</div>
           </div>
         </div>
         <div id="heroCloseStrip" class="close-time-strip hidden"></div>
@@ -68,6 +68,15 @@
           </button>
         </div>
       </section>
+
+      <!-- Franja discreta: Ganadores de la jornada pasada (Estilo A) -->
+      <button id="prevWinnersBtn" type="button" class="prev-winners-bar hidden" onclick="toggleModal('prevWinnersModal', true)">
+        <span class="prev-winners-left">
+          <span class="prev-winners-trophy" aria-hidden="true">🏆</span>
+          <span id="prevWinnersBarText" class="truncate"></span>
+        </span>
+        <span class="prev-winners-cta">Ver →</span>
+      </button>
 
       <!-- Aviso de Recepción Cerrada -->
       <section id="closedBanner" class="card hidden stack-sm" style="border-color: var(--red-border); background: var(--red-soft); text-align:center;">
@@ -90,7 +99,7 @@
       <section id="progressCard" class="card progress-card" aria-live="polite">
         <div class="progress-row">
           <span id="progressLabel">Paso 1: Elige tus resultados</span>
-          <span id="progressCount" class="pill-count">0 / 15</span>
+          <span id="progressCount" class="pill-count">0 / 10</span>
         </div>
         <div class="progress-track">
           <div id="progressBar" class="progress-fill"></div>
@@ -158,7 +167,7 @@
             <div style="font-size:12px; font-weight:800; color:var(--muted); text-transform:uppercase;">Total a pagar</div>
             <div id="totalEntriesLabel" style="font-size:14px; font-weight:700; color:var(--muted);">1 quiniela</div>
           </div>
-          <div id="totalAmountLabel" class="total-big">$200</div>
+          <div id="totalAmountLabel" class="total-big">$100</div>
         </div>
 
         <div id="errorBanner" class="error-banner hidden" role="alert"></div>
@@ -444,6 +453,26 @@
     </div>
   </div>
 
+  <!-- Modal Ganadores de la Jornada Pasada (Estilo A) -->
+  <div id="prevWinnersModal" class="modal-backdrop hidden" onclick="if(event.target===this) toggleModal('prevWinnersModal', false)">
+    <div class="modal-box stack-sm" style="max-width:400px;">
+      <div class="modal-head">
+        <div>
+          <h3 id="prevWinnersModalTitle">🏆 Ganadores Pasados</h3>
+          <p id="prevWinnersModalSub" class="prev-winner-sub"></p>
+        </div>
+        <button type="button" class="close-btn" onclick="toggleModal('prevWinnersModal', false)">✕</button>
+      </div>
+      <div id="prevWinnersModalBody" class="stack-sm"></div>
+      <p class="help-text" style="text-align:center; margin:0;">
+        🎉 ¡Felicidades a los ganadores! Ya puedes llenar la nueva quiniela.
+      </p>
+      <button id="prevWinnersCloseBtn" type="button" class="btn btn-whatsapp" style="padding:12px; font-size:14px;" onclick="toggleModal('prevWinnersModal', false)">
+        Entendido, ir a llenar la nueva ($100)
+      </button>
+    </div>
+  </div>
+
   <!-- Modal PIN de Nolo -->
   <div id="pinModal" class="modal-backdrop hidden" onclick="if(event.target===this) toggleModal('pinModal', false)">
     <div class="modal-box stack-sm" style="max-width:340px;">
@@ -458,8 +487,8 @@
     </div>
   </div>
 
-  <script src="config.js?v=20261218-70p"></script>
-  <script src="crests.js?v=20261218-j15"></script>
-  <script src="app.js?v=20261218-wa"></script>
+  <script src="config.js?v=20261223-j10"></script>
+  <script src="crests.js?v=20261223-j10"></script>
+  <script src="app.js?v=20261223-j10"></script>
 </body>
 </html>

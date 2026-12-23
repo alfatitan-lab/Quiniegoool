@@ -52,6 +52,18 @@ window.getTeamCrestSvg = function (teamName) {
   if (k.includes("atlas")) {
     return shield(`<rect width="20" height="44" fill="#dc2626"/><rect x="20" width="20" height="44" fill="#111827"/><text x="20" y="26" text-anchor="middle" font-size="14" font-weight="900" fill="#fff" font-family="sans-serif">A</text>`, "#111827");
   }
+  if (k.includes("necaxa")) {
+    return shield(`<rect width="40" height="44" fill="#fff"/><rect x="4" width="6.5" height="44" fill="#dc2626"/><rect x="16.8" width="6.5" height="44" fill="#dc2626"/><rect x="29.5" width="6.5" height="44" fill="#dc2626"/><rect width="40" height="11" fill="#dc2626"/><text x="20" y="9" text-anchor="middle" font-size="7.5" font-weight="900" fill="#facc15" font-family="sans-serif">★ ★ ★</text><rect y="16" width="40" height="11" fill="#b91c1c"/><text x="20" y="24.5" text-anchor="middle" font-size="9" font-weight="900" fill="#fff" font-family="sans-serif">NEC</text>`, "#991b1b");
+  }
+  if (k.includes("morelia")) {
+    return shield(`<rect width="40" height="44" fill="#facc15"/><polygon points="2,6 13,6 38,31 38,40 27,40 2,15" fill="#dc2626"/><rect y="15" width="40" height="11" fill="#b91c1c"/><text x="20" y="23.5" text-anchor="middle" font-size="9" font-weight="900" fill="#facc15" font-family="sans-serif">MOR</text>`, "#b91c1c");
+  }
+  if (k.includes("tijuana") || k.includes("xolos")) {
+    return shield(`<rect width="40" height="44" fill="#111827"/><polygon points="0,0 40,0 20,24" fill="#dc2626"/><rect y="15" width="40" height="12" fill="#dc2626"/><text x="20" y="24" text-anchor="middle" font-size="9" font-weight="900" fill="#fff" font-family="sans-serif">XOL</text>`, "#991b1b");
+  }
+  if (k.includes("puebla")) {
+    return shield(`<rect width="40" height="44" fill="#fff"/><polygon points="2,6 13,6 38,31 38,40 27,40 2,15" fill="#0284c7"/><rect y="15" width="40" height="11" fill="#0369a1"/><text x="20" y="23.5" text-anchor="middle" font-size="9" font-weight="900" fill="#fff" font-family="sans-serif">PUE</text>`, "#0369a1");
+  }
 
   // España
   if (k.includes("real sociedad")) {
@@ -137,8 +149,14 @@ window.getTeamCrestSvg = function (teamName) {
   if (k.includes("tottenham")) {
     return shield(`<rect width="40" height="44" fill="#fff"/><rect y="28" width="40" height="16" fill="#0f2957"/><text x="20" y="22" text-anchor="middle" font-size="10.5" font-weight="900" fill="#0f2957" font-family="sans-serif">TOT</text>`, "#0f2957");
   }
-  if (k.includes("nottingham") || k.includes("forest")) {
+  if (k.includes("nottingham") || k.includes("nottngham") || k.includes("forest")) {
     return shield(`<rect width="40" height="44" fill="#dd0000"/><text x="20" y="10" text-anchor="middle" font-size="7.5" font-weight="900" fill="#facc15" font-family="sans-serif">★ ★</text><circle cx="20" cy="18" r="6" fill="#fff"/><rect x="18.2" y="21" width="3.6" height="8" fill="#fff"/><text x="20" y="36.5" text-anchor="middle" font-size="7.5" font-weight="900" fill="#fff" font-family="sans-serif">NFFC</text>`, "#991b1b");
+  }
+  if (k.includes("fulham")) {
+    return shield(`<rect width="40" height="44" fill="#fff"/><rect x="20" width="20" height="44" fill="#111827"/><rect y="14" width="40" height="12" fill="#dc2626"/><text x="20" y="23.5" text-anchor="middle" font-size="9.5" font-weight="900" fill="#fff" font-family="sans-serif">FFC</text>`, "#111827");
+  }
+  if (k.includes("coventry")) {
+    return shield(`<rect width="40" height="44" fill="#38bdf8"/><rect width="40" height="11" fill="#0284c7"/><text x="20" y="9" text-anchor="middle" font-size="7.5" font-weight="900" fill="#fff" font-family="sans-serif">SKY BLUES</text><rect y="16" width="40" height="12" fill="#0369a1"/><text x="20" y="25" text-anchor="middle" font-size="9" font-weight="900" fill="#fff" font-family="sans-serif">CCFC</text>`, "#0369a1");
   }
 
   // Europa / Internacional (Media Semana)
