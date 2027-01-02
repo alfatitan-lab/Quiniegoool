@@ -300,48 +300,20 @@ html, body {
   -webkit-tap-highlight-color: transparent;
 }
 
-.pick-crest-bg {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  overflow: hidden;
+.pick-crest-slot {
+  width: 24px;
+  height: 26px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.pick-crest-bg .crest-svg {
-  width: 100%;
-  height: 100%;
+.pick-crest-slot .crest-svg {
+  width: 24px;
+  height: 26px;
   display: block;
-  transform: scale(1.22);
-  opacity: 0.34;
-  filter: none;
-  transition: opacity 0.15s ease, transform 0.15s ease;
-}
-
-.pick-crest-scrim {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.68) 65%, rgba(255, 255, 255, 0.42) 100%);
-  transition: background 0.15s ease;
-}
-
-.pick-btn.pick-away .pick-crest-scrim {
-  background: linear-gradient(270deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.68) 65%, rgba(255, 255, 255, 0.42) 100%);
-}
-
-.pick-btn.pick-row-btn.selected .pick-crest-bg .crest-svg {
-  opacity: 0.28;
-  transform: scale(1.26);
-}
-
-.pick-btn.pick-row-btn.selected .pick-crest-scrim {
-  background: linear-gradient(90deg, rgba(20, 83, 45, 0.90) 0%, rgba(21, 128, 61, 0.72) 65%, rgba(21, 128, 61, 0.56) 100%);
-}
-
-.pick-btn.pick-away.selected .pick-crest-scrim {
-  background: linear-gradient(270deg, rgba(20, 83, 45, 0.90) 0%, rgba(21, 128, 61, 0.72) 65%, rgba(21, 128, 61, 0.56) 100%);
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.14));
 }
 
 .pick-btn.pick-row-btn:hover {
@@ -372,8 +344,6 @@ html, body {
 }
 
 .pick-team-wrap {
-  position: relative;
-  z-index: 2;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -387,35 +357,29 @@ html, body {
 
 .pick-team-name {
   font-size: 13px;
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1.15;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
-  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.85);
-}
-
-.pick-btn.pick-row-btn.selected .pick-team-name {
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 .pick-idx {
   font-weight: 900;
-  opacity: 0.78;
+  opacity: 0.68;
   margin-right: 1px;
 }
 
 .pick-time {
   font-size: 10.5px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.15;
   margin-top: 2px;
-  color: #334155;
+  color: #64748b;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.8);
 }
 
 .pick-time-spacer {
@@ -424,8 +388,7 @@ html, body {
 }
 
 .pick-btn.pick-row-btn.selected .pick-time {
-  color: rgba(255, 255, 255, 0.94);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  color: rgba(255, 255, 255, 0.92);
 }
 
 .pick-btn.pick-row-btn.selected .pick-idx {
@@ -433,24 +396,38 @@ html, body {
 }
 
 .pick-check {
-  position: relative;
-  z-index: 2;
   font-size: 14px;
   font-weight: 900;
   flex-shrink: 0;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
-.wa-fun-quote {
+/* Frase ingeniosa flotante: aparece un momento con rebote y se esfuma sin bloquear nada */
+.fun-quote-toast {
+  position: fixed;
+  left: 50%;
+  top: 22px;
+  z-index: 120;
+  width: calc(100% - 32px);
+  max-width: 390px;
+  padding: 12px 16px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #0b3d24, #15803d);
+  color: #ffffff;
+  border: 2px solid #facc15;
+  box-shadow: 0 12px 30px rgba(11, 61, 36, 0.42);
   font-size: 14px;
   font-weight: 900;
-  line-height: 1.3;
+  line-height: 1.25;
   text-align: center;
-  background: var(--amber-soft);
-  border: 1.5px solid var(--amber-border);
-  color: var(--amber-text);
-  padding: 10px 12px;
-  border-radius: 14px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -18px) scale(0.92);
+  transition: opacity 0.28s ease, transform 0.34s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+.fun-quote-toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
 }
 
 @media (min-width: 600px) {

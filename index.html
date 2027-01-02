@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0b3d24" />
   <title>QUINIEGOOOL — Quiniela Oficial</title>
-  <link rel="stylesheet" href="styles.css?v=20270102-cancha3" />
+  <link rel="stylesheet" href="styles.css?v=20270102-op2" />
 </head>
 <body>
   <div class="app-shell stack-md">
@@ -390,7 +390,7 @@
 
     <!-- Pie discreto para acceso de Nolo -->
     <footer class="footer-admin">
-      QUINIEGOOOL · <button type="button" class="link-btn" style="color:#64748b; font-size:12px;" onclick="openAdminGate()">Acceso Nolo</button>
+      QUINIEGOOOL · <button type="button" class="link-btn" style="color:#64748b; font-size:12px;" onclick="openAdminGate()">Acceso Quiniegoool</button>
     </footer>
   </div>
 
@@ -428,7 +428,6 @@
         <h3>✅ ¡Quiniela lista!</h3>
         <button type="button" class="close-btn" onclick="toggleModal('waModal', false)">✕</button>
       </div>
-      <div id="waFunQuote" class="wa-fun-quote"></div>
       <div id="waSaveStatus" style="font-size:13px; font-weight:700; background:var(--emerald-soft); border:1.5px solid var(--emerald-border); color:#14532d; padding:10px 12px; border-radius:14px;"></div>
       <pre id="waPreviewText" class="wa-pre mono"></pre>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -481,22 +480,25 @@
     </div>
   </div>
 
-  <!-- Modal PIN de Nolo -->
+  <!-- Modal Acceso Quiniegoool -->
   <div id="pinModal" class="modal-backdrop hidden" onclick="if(event.target===this) toggleModal('pinModal', false)">
     <div class="modal-box stack-sm" style="max-width:340px;">
       <div class="modal-head">
-        <h3>🔐 Acceso Nolo</h3>
+        <h3>🔐 Acceso Quiniegoool</h3>
         <button type="button" class="close-btn" onclick="toggleModal('pinModal', false)">✕</button>
       </div>
-      <p class="help-text">Ingresa el PIN de administrador para actualizar marcadores o partidos.</p>
-      <input id="pinInput" type="password" inputmode="numeric" class="text-input" placeholder="PIN" onkeydown="if(event.key==='Enter') verifyPin()" />
-      <div id="pinError" class="error-banner hidden">PIN incorrecto.</div>
+      <p class="help-text">Ingresa la contraseña de administrador para actualizar marcadores o partidos.</p>
+      <input id="pinInput" type="password" class="text-input" placeholder="Contraseña" autocomplete="current-password" onkeydown="if(event.key==='Enter') verifyPin()" />
+      <div id="pinError" class="error-banner hidden">Contraseña incorrecta.</div>
       <button type="button" class="btn btn-dark" style="width:100%;" onclick="verifyPin()">Entrar al panel</button>
     </div>
   </div>
 
-  <script src="config.js?v=20261229-j11"></script>
+  <!-- Frase ingeniosa flotante (aparece un momento y se esfuma sin entorpecer) -->
+  <div id="funQuoteToast" class="fun-quote-toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="config.js?v=20270102-op2"></script>
   <script src="crests.js?v=20261229-j11"></script>
-  <script src="app.js?v=20270102-cancha3"></script>
+  <script src="app.js?v=20270102-op2"></script>
 </body>
 </html>

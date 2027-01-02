@@ -687,11 +687,9 @@ function formatShortMatchTime(meta) {
   return raw;
 }
 
-function getStretchedCrestBg(teamName) {
+function getSideCrestSvg(teamName) {
   if (typeof window.getTeamCrestSvg !== "function") return "";
-  const raw = window.getTeamCrestSvg(teamName);
-  if (!raw) return "";
-  return raw.replace("<svg ", '<svg preserveAspectRatio="xMidYMid slice" ');
+  return window.getTeamCrestSvg(teamName) || "";
 }
 
 function renderMatches() {
@@ -702,8 +700,8 @@ function renderMatches() {
     const sel = state.currentPicks[idx] || "";
     const isGala = isFinalGalaMatch(m, idx);
     const shortTime = formatShortMatchTime(m.meta);
-    const homeCrestBg = getStretchedCrestBg(m.home);
-    const awayCrestBg = getStretchedCrestBg(m.away);
+    const homeCrest = getSideCrestSvg(m.home);
+    const awayCrest = getSideCrestSvg(m.away);
     const row = document.createElement("article");
     row.id = "match-card-" + idx;
     row.className = isGala ? "match-row final-gala" : "match-row";
@@ -715,21 +713,17 @@ function renderMatches() {
     const innerHtml = `
       <div class="pick-row-grid">
         <button type="button" class="pick-btn pick-row-btn pick-home ${sel === "L" ? "selected" : ""}" aria-pressed="${sel === "L"}" aria-label="${escapeHtml(m.home)} local, partido ${idx + 1}" onclick="selectPick(${idx}, 'L')">
-          <span class="pick-crest-bg" aria-hidden="true">${homeCrestBg}</span>
-          <span class="pick-crest-scrim" aria-hidden="true"></span>
           <span class="pick-team-wrap">
             <span class="pick-team-name"><span class="pick-idx">${idx + 1}.</span> ${escapeHtml(m.home)}</span>
             ${shortTime ? `<span class="pick-time">${escapeHtml(shortTime)}</span>` : ""}
           </span>
-          ${sel === "L" ? `<span class="pick-check" aria-hidden="true">✓</span>` : ""}
+          ${sel === "L" ? `<span class="pick-check" aria-hidden="true">✓</span>` : `<span class="pick-crest-slot" aria-hidden="true">${homeCrest}</span>`}
         </button>
         <button type="button" class="pick-btn pick-row-btn pick-draw ${sel === "E" ? "selected" : ""}" aria-pressed="${sel === "E"}" aria-label="Empate partido ${idx + 1}" onclick="selectPick(${idx}, 'E')">
           <span>${sel === "E" ? "✓" : "E"}</span>
         </button>
         <button type="button" class="pick-btn pick-row-btn pick-away ${sel === "V" ? "selected" : ""}" aria-pressed="${sel === "V"}" aria-label="${escapeHtml(m.away)} visitante, partido ${idx + 1}" onclick="selectPick(${idx}, 'V')">
-          <span class="pick-crest-bg" aria-hidden="true">${awayCrestBg}</span>
-          <span class="pick-crest-scrim" aria-hidden="true"></span>
-          ${sel === "V" ? `<span class="pick-check" aria-hidden="true">✓</span>` : `<span aria-hidden="true"></span>`}
+          ${sel === "V" ? `<span class="pick-check" aria-hidden="true">✓</span>` : `<span class="pick-crest-slot" aria-hidden="true">${awayCrest}</span>`}
           <span class="pick-team-wrap pick-team-right">
             <span class="pick-team-name">${escapeHtml(m.away)}</span>
             ${shortTime ? `<span class="pick-time pick-time-spacer" aria-hidden="true">.</span>` : ""}
@@ -1092,10 +1086,6 @@ async function handleSendWhatsApp() {
   document.getElementById("waPreviewText").textContent = waText;
   document.getElementById("waDirectLink").href = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(waText)}`;
   const plural = allEntries.length > 1;
-  const quoteEl = document.getElementById("waFunQuote");
-  if (quoteEl) {
-    quoteEl.textContent = pickRandomFunQuote();
-  }
   document.getElementById("waSaveStatus").textContent = cloudSaved
     ? plural
       ? `✅ ¡Tus ${allEntries.length} quinielas quedaron guardadas en la lista oficial! Toca el botón verde para enviarlas todas juntas al WhatsApp de Quiniegoool.`
@@ -1111,6 +1101,7 @@ async function handleSendWhatsApp() {
   renderMatches();
   updateLiveIndicators();
   toggleModal("waModal", true);
+  showFunQuoteToast();
 }
 
 const FUN_QUOTES = [
@@ -1133,6 +1124,8 @@ const FUN_QUOTES = [
 ];
 
 let lastFunQuoteIdx = -1;
+let funQuoteTimer = null;
+
 function pickRandomFunQuote() {
   if (FUN_QUOTES.length <= 1) return FUN_QUOTES[0] || "";
   let idx = Math.floor(Math.random() * FUN_QUOTES.length);
@@ -1141,6 +1134,26 @@ function pickRandomFunQuote() {
   }
   lastFunQuoteIdx = idx;
   return FUN_QUOTES[idx];
+}
+
+function showFunQuoteToast() {
+  const el = document.getElementById("funQuoteToast");
+  if (!el) return;
+  if (funQuoteTimer) {
+    clearTimeout(funQuoteTimer);
+    funQuoteTimer = null;
+  }
+  el.textContent = pickRandomFunQuote();
+  el.classList.remove("hidden", "is-visible");
+  // Fuerza reflujo para reiniciar la animación si alguien envía dos veces seguidas
+  void el.offsetWidth;
+  el.classList.add("is-visible");
+  funQuoteTimer = setTimeout(() => {
+    el.classList.remove("is-visible");
+    funQuoteTimer = setTimeout(() => {
+      el.classList.add("hidden");
+    }, 350);
+  }, 3600);
 }
 
 function goToLiveFromModal() {
@@ -1571,7 +1584,7 @@ function openAdminGate() {
 
 function verifyPin() {
   const val = document.getElementById("pinInput").value.trim();
-  if (val === String(state.config.adminPin || "2026")) {
+  if (val === String(state.config.adminPin || "Nolo85")) {
     state.adminUnlocked = true;
     document.getElementById("tabAdmin").classList.remove("hidden");
     toggleModal("pinModal", false);

@@ -93,8 +93,8 @@ window.QUINIEGOOOL_CONFIG = {
   // Si lo dejas vacío "", la página funciona en modo WhatsApp directo + demostración local.
   apiUrl: "https://script.google.com/macros/s/AKfycbwylvCnRFtk8vkRQ_zM6g5wXnPlYCxeOqaCh88L-ql8KlCsK7f4VKcB6byufi2vNpK2/exec",
 
-  // PIN sencillo para abrir el Panel de Nolo (al pie de página o entrando con #nolo)
-  adminPin: "2026",
+  // Contraseña para abrir el Panel de Quiniegoool (al pie de página o entrando con #nolo)
+  adminPin: "Nolo85",
 
   // Partidos de la jornada (11 partidos · sin dobles ni triples: solo L, E o V)
   matches: [
