@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0b3d24" />
   <title>QUINIEGOOOL — Quiniela Oficial</title>
-  <link rel="stylesheet" href="styles.css?v=20270102-op2" />
+  <link rel="stylesheet" href="styles.css?v=20270102-premios1" />
 </head>
 <body>
   <div class="app-shell stack-md">
@@ -71,6 +71,7 @@
         <p class="help-text" style="color:#991b1b; margin:0; font-size:13px;">
           La jornada ya cerró recepción y no se aceptan nuevas quinielas. Puedes consultar marcadores y tu boleto en vivo.
         </p>
+        <div id="closedPrizeCard" class="prize-showcase-card prize-showcase-compact hidden"></div>
         <button type="button" class="btn btn-dark" style="width:100%;" onclick="switchTab('live')">
           🔴 Ir a Resultados En Vivo
         </button>
@@ -173,6 +174,9 @@
 
     <!-- ==================== VISTA 2: RESULTADOS EN VIVO ==================== -->
     <section id="viewLive" class="hidden stack-md">
+
+      <!-- Tarjeta grande de Premios Oficiales (se muestra al cerrar recepción) -->
+      <div id="livePrizeCard" class="prize-showcase-card hidden"></div>
 
       <!-- Marcadores Oficiales -->
       <div class="card stack-sm">
@@ -494,11 +498,20 @@
     </div>
   </div>
 
-  <!-- Frase ingeniosa flotante (aparece un momento y se esfuma sin entorpecer) -->
-  <div id="funQuoteToast" class="fun-quote-toast hidden" role="status" aria-live="polite"></div>
+  <!-- Cuadro grande centrado de frase ingeniosa (durante Guardando tu quiniela...) -->
+  <div id="funQuoteOverlay" class="fun-quote-overlay hidden" role="status" aria-live="polite">
+    <div class="fun-quote-card">
+      <div class="fun-quote-ball" aria-hidden="true">⚽</div>
+      <div id="funQuoteStatus" class="fun-quote-status">Guardando tu quiniela…</div>
+      <div id="funQuoteText" class="fun-quote-text"></div>
+      <div class="fun-quote-bar">
+        <div id="funQuoteBarFill" class="fun-quote-bar-fill"></div>
+      </div>
+    </div>
+  </div>
 
   <script src="config.js?v=20270102-closed58"></script>
   <script src="crests.js?v=20261229-j11"></script>
-  <script src="app.js?v=20270102-op2"></script>
+  <script src="app.js?v=20270102-premios1"></script>
 </body>
 </html>

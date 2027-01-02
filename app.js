@@ -625,10 +625,65 @@ function renderPrevModalView() {
   lookupRes.innerHTML = `<div class="prev-lookup-meta"><span>${escapeHtml(metaLeft)}</span>${hideBtn}</div>${listHtml}`;
 }
 
+function parsePrizeAmount(str) {
+  const cleaned = String(str || "").replace(/[^\d.]/g, "");
+  if (!cleaned) return 0;
+  const n = parseFloat(cleaned);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function renderPrizeCards() {
+  const closed = !!(state.config && state.config.submissionsClosed);
+  const p1 = String((state.config && state.config.prize1) || "").trim();
+  const p2 = String((state.config && state.config.prize2) || "").trim();
+  const closedCard = document.getElementById("closedPrizeCard");
+  const liveCard = document.getElementById("livePrizeCard");
+  const hasPrizes = closed && ((p1 && !/por determinar/i.test(p1)) || (p2 && !/por determinar/i.test(p2)));
+
+  if (!hasPrizes) {
+    if (closedCard) closedCard.classList.add("hidden");
+    if (liveCard) liveCard.classList.add("hidden");
+    return;
+  }
+
+  const n1 = parsePrizeAmount(p1);
+  const n2 = parsePrizeAmount(p2);
+  const totalPot = n1 + n2;
+  const potText = totalPot > 0 ? `$${totalPot.toLocaleString("en-US")} en juego` : "";
+
+  const html = `
+    <div class="prize-showcase-head">
+      <span class="prize-showcase-title">🏆 Premios Oficiales</span>
+      ${potText ? `<span class="prize-showcase-pot">${escapeHtml(potText)}</span>` : ""}
+    </div>
+    <div class="prize-showcase-grid">
+      <div class="prize-showcase-box">
+        <div class="prize-showcase-lbl">🥇 1er Lugar</div>
+        <div class="prize-showcase-val">${escapeHtml(p1 || "—")}</div>
+      </div>
+      <div class="prize-showcase-box">
+        <div class="prize-showcase-lbl">🥈 2do Lugar</div>
+        <div class="prize-showcase-val">${escapeHtml(p2 || "—")}</div>
+      </div>
+    </div>
+  `;
+
+  if (closedCard) {
+    closedCard.innerHTML = html;
+    closedCard.classList.remove("hidden");
+  }
+  if (liveCard) {
+    liveCard.innerHTML = html;
+    liveCard.classList.remove("hidden");
+  }
+}
+
 function renderClosedState() {
   const closed = !!state.config.submissionsClosed;
   const banner = document.getElementById("closedBanner");
   if (banner) banner.classList.toggle("hidden", !closed);
+
+  renderPrizeCards();
 
   const nameInput = document.getElementById("playerName");
   if (nameInput) nameInput.disabled = closed;
@@ -1025,6 +1080,8 @@ async function handleSendWhatsApp() {
     ? `⏳ Registrando ${allEntries.length} quinielas...`
     : "⏳ Registrando quiniela...";
 
+  const quoteStartedAt = showFunQuoteOverlay(allEntries.length > 1 ? `Guardando tus ${allEntries.length} quinielas…` : "Guardando tu quiniela…");
+
   const apiUrl = (state.config.apiUrl || "").trim();
   if (apiUrl) {
     try {
@@ -1039,6 +1096,7 @@ async function handleSendWhatsApp() {
           (!base.jornadaId || fresh.config.jornadaId === base.jornadaId) &&
           fresh.config.submissionsClosed
         ) {
+          hideFunQuoteOverlay();
           state.config.submissionsClosed = true;
           renderClosedState();
           showError("La recepción de quinielas acaba de cerrarse y ya no se aceptan registros.");
@@ -1094,6 +1152,13 @@ async function handleSendWhatsApp() {
       ? `✅ Tus ${allEntries.length} quinielas están listas para enviar juntas al WhatsApp de Quiniegoool (y guardadas en tu teléfono).`
       : "✅ Quiniela lista para enviar al WhatsApp de Quiniegoool (y guardada en tu teléfono para revisar en vivo).";
 
+  const minQuoteMs = 3600;
+  const elapsed = Date.now() - quoteStartedAt;
+  if (elapsed < minQuoteMs) {
+    await new Promise((resolve) => setTimeout(resolve, minQuoteMs - elapsed));
+  }
+  hideFunQuoteOverlay();
+
   state.currentPicks = {};
   state.savedEntries = [];
   hideSavedToast();
@@ -1101,7 +1166,6 @@ async function handleSendWhatsApp() {
   renderMatches();
   updateLiveIndicators();
   toggleModal("waModal", true);
-  showFunQuoteToast();
 }
 
 const FUN_QUOTES = [
@@ -1124,7 +1188,7 @@ const FUN_QUOTES = [
 ];
 
 let lastFunQuoteIdx = -1;
-let funQuoteTimer = null;
+let funQuoteHideTimer = null;
 
 function pickRandomFunQuote() {
   if (FUN_QUOTES.length <= 1) return FUN_QUOTES[0] || "";
@@ -1136,24 +1200,42 @@ function pickRandomFunQuote() {
   return FUN_QUOTES[idx];
 }
 
-function showFunQuoteToast() {
-  const el = document.getElementById("funQuoteToast");
-  if (!el) return;
-  if (funQuoteTimer) {
-    clearTimeout(funQuoteTimer);
-    funQuoteTimer = null;
+function showFunQuoteOverlay(statusText) {
+  const overlay = document.getElementById("funQuoteOverlay");
+  const statusEl = document.getElementById("funQuoteStatus");
+  const textEl = document.getElementById("funQuoteText");
+  const fillEl = document.getElementById("funQuoteBarFill");
+  if (!overlay) return Date.now();
+
+  if (funQuoteHideTimer) {
+    clearTimeout(funQuoteHideTimer);
+    funQuoteHideTimer = null;
   }
-  el.textContent = pickRandomFunQuote();
-  el.classList.remove("hidden", "is-visible");
-  // Fuerza reflujo para reiniciar la animación si alguien envía dos veces seguidas
-  void el.offsetWidth;
-  el.classList.add("is-visible");
-  funQuoteTimer = setTimeout(() => {
-    el.classList.remove("is-visible");
-    funQuoteTimer = setTimeout(() => {
-      el.classList.add("hidden");
-    }, 350);
-  }, 3600);
+  if (statusEl) statusEl.textContent = statusText || "Guardando tu quiniela…";
+  if (textEl) textEl.textContent = pickRandomFunQuote();
+
+  overlay.classList.remove("hidden", "is-visible");
+  if (fillEl) {
+    fillEl.style.transition = "none";
+    fillEl.style.width = "0%";
+  }
+  void overlay.offsetWidth;
+  overlay.classList.add("is-visible");
+  if (fillEl) {
+    fillEl.style.transition = "width 3.6s linear";
+    fillEl.style.width = "100%";
+  }
+  return Date.now();
+}
+
+function hideFunQuoteOverlay() {
+  const overlay = document.getElementById("funQuoteOverlay");
+  if (!overlay) return;
+  overlay.classList.remove("is-visible");
+  if (funQuoteHideTimer) clearTimeout(funQuoteHideTimer);
+  funQuoteHideTimer = setTimeout(() => {
+    overlay.classList.add("hidden");
+  }, 260);
 }
 
 function goToLiveFromModal() {
