@@ -3,80 +3,67 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#16a34a" />
+  <meta name="theme-color" content="#0b3d24" />
   <title>QUINIEGOOOL — Quiniela Oficial</title>
-  <link rel="stylesheet" href="styles.css?v=20261223-op2" />
+  <link rel="stylesheet" href="styles.css?v=20270102-cancha1" />
 </head>
 <body>
   <div class="app-shell stack-md">
 
-    <!-- Barra Superior -->
-    <header class="topbar">
-      <div class="brand-wrap">
-        <div class="brand-icon" aria-hidden="true">⚽</div>
-        <div>
-          <div id="topBrand" class="brand-title">QUINIEGOOOL</div>
-          <div id="topStatusSub" class="brand-sub">Fácil, clara y en vivo</div>
+    <!-- Barra Superior Estilo Estadio (sin "Fácil, clara y en vivo") -->
+    <header class="topbar estadio-header">
+      <div class="estadio-top-row">
+        <div class="brand-wrap">
+          <div class="brand-icon" aria-hidden="true">⚽</div>
+          <div class="brand-text">
+            <h1 id="topBrand" class="brand-title">QUINIEGOOOL</h1>
+            <div id="hdrSubtitle" class="brand-sub"></div>
+          </div>
+        </div>
+
+        <nav class="nav-tabs estadio-tabs" aria-label="Secciones">
+          <button id="tabClient" type="button" class="tab-btn active" onclick="switchTab('client')">
+            Llenar
+          </button>
+          <button id="tabLive" type="button" class="tab-btn" onclick="switchTab('live')">
+            <span id="tabLiveDot" class="live-dot-wrap">
+              <span class="live-dot-ping"></span>
+              <span class="live-dot-core"></span>
+            </span>
+            <span>Vivo</span>
+          </button>
+          <button id="tabAdmin" type="button" class="tab-btn hidden" onclick="switchTab('admin')">
+            🛠️ Nolo
+          </button>
+        </nav>
+      </div>
+
+      <div class="estadio-meta-row">
+        <span class="estadio-pill">
+          <span id="progressCount">0 / 11</span>
+          <span class="estadio-sep">·</span>
+          <span id="hdrCost">$100</span>
+        </span>
+        <div class="estadio-links">
+          <button type="button" class="estadio-link" onclick="toggleModal('payModal', true)">
+            💳 Cuenta
+          </button>
+          <button id="prevWinnersBtn" type="button" class="estadio-link hidden" onclick="openPrevWinnersModal()">
+            🏆 Anterior
+          </button>
         </div>
       </div>
 
-      <nav class="nav-tabs" aria-label="Secciones">
-        <button id="tabClient" type="button" class="tab-btn active" onclick="switchTab('client')">
-          📱 Llenar Quiniela
-        </button>
-        <button id="tabLive" type="button" class="tab-btn" onclick="switchTab('live')">
-          <span id="tabLiveDot" class="live-dot-wrap">
-            <span class="live-dot-ping"></span>
-            <span class="live-dot-core"></span>
-          </span>
-          <span>En Vivo</span>
-        </button>
-        <button id="tabAdmin" type="button" class="tab-btn hidden" onclick="switchTab('admin')">
-          🛠️ Nolo
-        </button>
-      </nav>
+      <div class="estadio-progress-track">
+        <div id="progressBar" class="progress-fill"></div>
+      </div>
     </header>
 
     <!-- ==================== VISTA 1: LLENAR QUINIELA ==================== -->
-    <main id="viewClient" class="client-column stack-md">
+    <main id="viewClient" class="client-column stack-sm">
 
-      <!-- Portada con Premios -->
-      <section class="card hero-card">
-        <div class="hero-banner">
-          <h1 id="hdrBrand">QUINIEGOOOL</h1>
-          <p id="hdrSubtitle"></p>
-        </div>
-        <div class="kpi-grid">
-          <div class="kpi-box">
-            <div class="kpi-label">Costo</div>
-            <div id="hdrCost" class="kpi-value">$100</div>
-          </div>
-          <div class="kpi-box gold">
-            <div class="kpi-label">🥇 1er Lugar</div>
-            <div id="hdrPrize1" class="kpi-value">Por determinar</div>
-          </div>
-          <div class="kpi-box">
-            <div class="kpi-label">🥈 2do Lugar</div>
-            <div id="hdrPrize2" class="kpi-value">Por determinar</div>
-          </div>
-        </div>
-        <div id="heroCloseStrip" class="close-time-strip hidden"></div>
-        <div class="hero-footer">
-          <span>✅ Solo sencilla (1 opción por partido)</span>
-          <button type="button" class="link-btn" onclick="toggleModal('payModal', true)">
-            💳 Cuenta para pagar
-          </button>
-        </div>
-      </section>
-
-      <!-- Franja discreta: Ganadores de la jornada pasada (Estilo A) -->
-      <button id="prevWinnersBtn" type="button" class="prev-winners-bar hidden" onclick="openPrevWinnersModal()">
-        <span class="prev-winners-left">
-          <span class="prev-winners-trophy" aria-hidden="true">🏆</span>
-          <span id="prevWinnersBarText" class="truncate"></span>
-        </span>
-        <span class="prev-winners-cta">Ver →</span>
-      </button>
+      <!-- Aviso de Cierre (solo aparece si está configurado o cerrado) -->
+      <div id="heroCloseStrip" class="close-time-strip hidden"></div>
 
       <!-- Aviso de Recepción Cerrada -->
       <section id="closedBanner" class="card hidden stack-sm" style="border-color: var(--red-border); background: var(--red-soft); text-align:center;">
@@ -95,33 +82,33 @@
         <p id="scheduleNoticeText" class="schedule-notice-text"></p>
       </section>
 
-      <!-- Barra de Progreso Fija -->
-      <section id="progressCard" class="card progress-card" aria-live="polite">
-        <div class="progress-row">
-          <span id="progressLabel">Paso 1: Elige tus resultados</span>
-          <span id="progressCount" class="pill-count">0 / 11</span>
-        </div>
-        <div class="progress-track">
-          <div id="progressBar" class="progress-fill"></div>
-        </div>
-        <div id="savedBatchBanner" class="batch-pill-bar hidden">
-          <span id="savedBatchBannerText"></span>
-          <button type="button" class="link-btn" style="font-size:12px;" onclick="scrollToSendSection()">Ver y enviar ↓</button>
-        </div>
-        <div id="savedToast" class="saved-toast hidden" style="margin-top:8px;"></div>
+      <!-- Estado compacto y botón limpiar (solo muestra avisos cuando hay interacción) -->
+      <div id="progressCard" class="compact-status-bar" aria-live="polite">
+        <span id="progressLabel" class="compact-status-label">Elige Local, Empate o Visita</span>
         <button
           id="clearPicksBtn"
           type="button"
-          class="btn btn-red hidden"
+          class="compact-clear-btn hidden"
           onclick="clearCurrentPicks()"
-          style="width:100%; margin-top:10px; padding:10px 14px; font-size:14px; box-shadow:0 2px 8px rgba(220, 38, 38, 0.28);"
         >
-          🗑️ Borrar pronósticos actuales
+          Borrar todo
         </button>
-      </section>
+      </div>
+      <div id="savedBatchBanner" class="batch-pill-bar hidden">
+        <span id="savedBatchBannerText"></span>
+        <button type="button" class="link-btn" style="font-size:12px;" onclick="scrollToSendSection()">Ver y enviar ↓</button>
+      </div>
+      <div id="savedToast" class="saved-toast hidden"></div>
 
-      <!-- Lista de Partidos -->
-      <section id="matchesContainer" class="stack-sm" aria-label="Partidos de la jornada"></section>
+      <!-- Encabezado de columnas -->
+      <div class="matches-head" aria-hidden="true">
+        <div>LOCAL</div>
+        <div>EMP</div>
+        <div>VISITA</div>
+      </div>
+
+      <!-- Lista de Partidos (compacta, con hora del partido) -->
+      <section id="matchesContainer" class="matches-list" aria-label="Partidos de la jornada"></section>
 
       <!-- Paso 2: Apodo o Nombre -->
       <section id="nameSection" class="card stack-md">
@@ -177,6 +164,7 @@
         </button>
 
         <div class="rules-box">
+          <p>🥇 <strong>1er Lugar:</strong> <span id="hdrPrize1">Por determinar</span> · 🥈 <strong>2do Lugar:</strong> <span id="hdrPrize2">Por determinar</span></p>
           <p>🏆 <strong>Entrega de premios:</strong> <span id="ruleDelivery"></span></p>
           <p>⚠️ <strong>Reglas:</strong> <span id="ruleGeneral"></span></p>
         </div>
@@ -508,6 +496,6 @@
 
   <script src="config.js?v=20261229-j11"></script>
   <script src="crests.js?v=20261229-j11"></script>
-  <script src="app.js?v=20261223-op2"></script>
+  <script src="app.js?v=20270102-cancha1"></script>
 </body>
 </html>

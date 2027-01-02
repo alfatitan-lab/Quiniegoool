@@ -268,12 +268,18 @@ function updateCloudNotices() {
 function renderHeader() {
   const c = state.config;
   document.title = `${c.brand} — Quiniela Oficial`;
-  document.getElementById("topBrand").textContent = c.brand;
-  document.getElementById("hdrBrand").textContent = c.brand;
-  document.getElementById("hdrSubtitle").textContent = c.subtitle;
-  document.getElementById("hdrCost").textContent = "$" + c.cost;
-  document.getElementById("hdrPrize1").textContent = c.prize1;
-  document.getElementById("hdrPrize2").textContent = c.prize2;
+  const topBrandEl = document.getElementById("topBrand");
+  if (topBrandEl) topBrandEl.textContent = c.brand;
+  const hdrBrandEl = document.getElementById("hdrBrand");
+  if (hdrBrandEl) hdrBrandEl.textContent = c.brand;
+  const hdrSubEl = document.getElementById("hdrSubtitle");
+  if (hdrSubEl) hdrSubEl.textContent = c.subtitle;
+  const hdrCostEl = document.getElementById("hdrCost");
+  if (hdrCostEl) hdrCostEl.textContent = "$" + c.cost;
+  const p1El = document.getElementById("hdrPrize1");
+  if (p1El) p1El.textContent = c.prize1;
+  const p2El = document.getElementById("hdrPrize2");
+  if (p2El) p2El.textContent = c.prize2;
   document.getElementById("payBankText").textContent = c.bankInfo;
   document.getElementById("ruleDelivery").textContent = c.deliveryNote;
   document.getElementById("ruleGeneral").textContent = c.rulesNote;
@@ -671,6 +677,16 @@ function getGalaRibbonText(m) {
   return { left: "🏆 GRAN FINAL", right: "✦ FINAL ✦" };
 }
 
+function formatShortMatchTime(meta) {
+  const raw = String(meta || "").trim();
+  if (!raw) return "";
+  const parts = raw.split("·").map(s => s.trim()).filter(Boolean);
+  if (parts.length >= 2) {
+    return parts.slice(1).join(" · ");
+  }
+  return raw;
+}
+
 function renderMatches() {
   const container = document.getElementById("matchesContainer");
   container.innerHTML = "";
@@ -678,39 +694,33 @@ function renderMatches() {
   state.config.matches.forEach((m, idx) => {
     const sel = state.currentPicks[idx] || "";
     const isGala = isFinalGalaMatch(m, idx);
-    const card = document.createElement("article");
-    card.id = "match-card-" + idx;
-    card.className = isGala ? "card match-card final-gala" : "card match-card";
+    const shortTime = formatShortMatchTime(m.meta);
+    const row = document.createElement("article");
+    row.id = "match-card-" + idx;
+    row.className = isGala ? "match-row final-gala" : "match-row";
 
     const tbdHtml = m.tbdNote
       ? `<div class="gala-tbd-note">⏰ ${escapeHtml(m.tbdNote)}</div>`
       : "";
 
     const innerHtml = `
-      <div class="match-head">
-        <div class="match-meta">
-          <span class="match-num">${idx + 1}</span>
-          <span>${escapeHtml(m.meta || "Partido")}</span>
-        </div>
-        <span class="match-state ${sel ? "done" : ""}">
-          ${sel === "L" ? "✓ Local" : sel === "E" ? "✓ Empate" : sel === "V" ? "✓ Visita" : "Elige 1"}
-        </span>
-      </div>
-      <div class="pick-grid">
-        <button type="button" class="pick-btn ${sel === "L" ? "selected" : ""}" aria-pressed="${sel === "L"}" onclick="selectPick(${idx}, 'L')">
-          <span class="pick-code">L</span>
-          ${window.getTeamCrestSvg(m.home)}
-          <span class="pick-name">${escapeHtml(m.home)}</span>
+      <div class="pick-row-grid">
+        <button type="button" class="pick-btn pick-row-btn pick-home ${sel === "L" ? "selected" : ""}" aria-pressed="${sel === "L"}" aria-label="${escapeHtml(m.home)} local, partido ${idx + 1}" onclick="selectPick(${idx}, 'L')">
+          <span class="pick-team-wrap">
+            <span class="pick-team-name"><span class="pick-idx">${idx + 1}.</span> ${escapeHtml(m.home)}</span>
+            ${shortTime ? `<span class="pick-time">${escapeHtml(shortTime)}</span>` : ""}
+          </span>
+          ${sel === "L" ? `<span class="pick-check" aria-hidden="true">✓</span>` : ""}
         </button>
-        <button type="button" class="pick-btn ${sel === "E" ? "selected" : ""}" aria-pressed="${sel === "E"}" onclick="selectPick(${idx}, 'E')">
-          <span class="pick-code">E</span>
-          <div class="draw-circle">=</div>
-          <span class="pick-name">Empate</span>
+        <button type="button" class="pick-btn pick-row-btn pick-draw ${sel === "E" ? "selected" : ""}" aria-pressed="${sel === "E"}" aria-label="Empate partido ${idx + 1}" onclick="selectPick(${idx}, 'E')">
+          <span>${sel === "E" ? "✓" : "E"}</span>
         </button>
-        <button type="button" class="pick-btn ${sel === "V" ? "selected" : ""}" aria-pressed="${sel === "V"}" onclick="selectPick(${idx}, 'V')">
-          <span class="pick-code">V</span>
-          ${window.getTeamCrestSvg(m.away)}
-          <span class="pick-name">${escapeHtml(m.away)}</span>
+        <button type="button" class="pick-btn pick-row-btn pick-away ${sel === "V" ? "selected" : ""}" aria-pressed="${sel === "V"}" aria-label="${escapeHtml(m.away)} visitante, partido ${idx + 1}" onclick="selectPick(${idx}, 'V')">
+          ${sel === "V" ? `<span class="pick-check" aria-hidden="true">✓</span>` : `<span aria-hidden="true"></span>`}
+          <span class="pick-team-wrap pick-team-right">
+            <span class="pick-team-name">${escapeHtml(m.away)}</span>
+            ${shortTime ? `<span class="pick-time pick-time-spacer" aria-hidden="true">.</span>` : ""}
+          </span>
         </button>
       </div>
       ${tbdHtml}
@@ -718,11 +728,11 @@ function renderMatches() {
 
     if (isGala) {
       const ribbon = getGalaRibbonText(m);
-      card.innerHTML = `<div class="final-gala-ribbon"><span>${escapeHtml(ribbon.left)}</span><span>${escapeHtml(ribbon.right)}</span></div><div class="final-gala-body">${innerHtml}</div>`;
+      row.innerHTML = `<div class="final-gala-ribbon"><span>${escapeHtml(ribbon.left)}</span><span>${escapeHtml(ribbon.right)}</span></div><div class="final-gala-body">${innerHtml}</div>`;
     } else {
-      card.innerHTML = innerHtml;
+      row.innerHTML = innerHtml;
     }
-    container.appendChild(card);
+    container.appendChild(row);
   });
 
   updateProgress();
