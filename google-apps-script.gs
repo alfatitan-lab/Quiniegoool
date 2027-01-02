@@ -11,7 +11,7 @@
  * 5. Copia la URL que termina en /exec y pégala en config.js dentro de apiUrl.
  */
 
-const ADMIN_PIN = "2026"; // Cámbialo aquí y en config.js si deseas otro PIN
+const ADMIN_PIN = "Nolo85"; // Cámbialo aquí y en config.js si deseas otro PIN
 const SHEET_ENTRIES = "Quinielas";
 const SHEET_CONFIG = "Config";
 
