@@ -651,7 +651,7 @@ function renderPrizeCards() {
   const totalPot = n1 + n2;
   const potText = totalPot > 0 ? `$${totalPot.toLocaleString("en-US")} en juego` : "";
 
-  const html = `
+  const closedHtml = `
     <div class="prize-showcase-head">
       <span class="prize-showcase-title">🏆 Premios Oficiales</span>
       ${potText ? `<span class="prize-showcase-pot">${escapeHtml(potText)}</span>` : ""}
@@ -668,12 +668,18 @@ function renderPrizeCards() {
     </div>
   `;
 
+  const liveStripHtml = `
+    <span class="prize-strip-item">🥇 1er Lugar: <strong>${escapeHtml(p1 || "—")}</strong></span>
+    <span class="prize-strip-sep" aria-hidden="true">|</span>
+    <span class="prize-strip-item">🥈 2do: <strong>${escapeHtml(p2 || "—")}</strong></span>
+  `;
+
   if (closedCard) {
-    closedCard.innerHTML = html;
+    closedCard.innerHTML = closedHtml;
     closedCard.classList.remove("hidden");
   }
   if (liveCard) {
-    liveCard.innerHTML = html;
+    liveCard.innerHTML = liveStripHtml;
     liveCard.classList.remove("hidden");
   }
 }

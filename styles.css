@@ -481,6 +481,33 @@ html, body {
   font-size: 19px;
 }
 
+/* Franja dorada pequeña y elegante para En Vivo */
+.prize-strip-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #fef9c3 0%, #fde68a 100%);
+  border: 1.5px solid #eab308;
+  color: #713f12;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 2px 8px rgba(234, 179, 8, 0.18);
+}
+
+.prize-strip-item strong {
+  font-size: 15px;
+  font-weight: 900;
+  color: #78350f;
+}
+
+.prize-strip-sep {
+  opacity: 0.45;
+  font-weight: 900;
+}
+
 /* Cuadro grande centrado de frase ingeniosa (durante Guardando tu quiniela...) */
 .fun-quote-overlay {
   position: fixed;
