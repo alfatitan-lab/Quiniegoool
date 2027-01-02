@@ -687,6 +687,13 @@ function formatShortMatchTime(meta) {
   return raw;
 }
 
+function getStretchedCrestBg(teamName) {
+  if (typeof window.getTeamCrestSvg !== "function") return "";
+  const raw = window.getTeamCrestSvg(teamName);
+  if (!raw) return "";
+  return raw.replace("<svg ", '<svg preserveAspectRatio="xMidYMid slice" ');
+}
+
 function renderMatches() {
   const container = document.getElementById("matchesContainer");
   container.innerHTML = "";
@@ -695,6 +702,8 @@ function renderMatches() {
     const sel = state.currentPicks[idx] || "";
     const isGala = isFinalGalaMatch(m, idx);
     const shortTime = formatShortMatchTime(m.meta);
+    const homeCrestBg = getStretchedCrestBg(m.home);
+    const awayCrestBg = getStretchedCrestBg(m.away);
     const row = document.createElement("article");
     row.id = "match-card-" + idx;
     row.className = isGala ? "match-row final-gala" : "match-row";
@@ -706,6 +715,8 @@ function renderMatches() {
     const innerHtml = `
       <div class="pick-row-grid">
         <button type="button" class="pick-btn pick-row-btn pick-home ${sel === "L" ? "selected" : ""}" aria-pressed="${sel === "L"}" aria-label="${escapeHtml(m.home)} local, partido ${idx + 1}" onclick="selectPick(${idx}, 'L')">
+          <span class="pick-crest-bg" aria-hidden="true">${homeCrestBg}</span>
+          <span class="pick-crest-scrim" aria-hidden="true"></span>
           <span class="pick-team-wrap">
             <span class="pick-team-name"><span class="pick-idx">${idx + 1}.</span> ${escapeHtml(m.home)}</span>
             ${shortTime ? `<span class="pick-time">${escapeHtml(shortTime)}</span>` : ""}
@@ -716,6 +727,8 @@ function renderMatches() {
           <span>${sel === "E" ? "✓" : "E"}</span>
         </button>
         <button type="button" class="pick-btn pick-row-btn pick-away ${sel === "V" ? "selected" : ""}" aria-pressed="${sel === "V"}" aria-label="${escapeHtml(m.away)} visitante, partido ${idx + 1}" onclick="selectPick(${idx}, 'V')">
+          <span class="pick-crest-bg" aria-hidden="true">${awayCrestBg}</span>
+          <span class="pick-crest-scrim" aria-hidden="true"></span>
           ${sel === "V" ? `<span class="pick-check" aria-hidden="true">✓</span>` : `<span aria-hidden="true"></span>`}
           <span class="pick-team-wrap pick-team-right">
             <span class="pick-team-name">${escapeHtml(m.away)}</span>
@@ -1079,6 +1092,10 @@ async function handleSendWhatsApp() {
   document.getElementById("waPreviewText").textContent = waText;
   document.getElementById("waDirectLink").href = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(waText)}`;
   const plural = allEntries.length > 1;
+  const quoteEl = document.getElementById("waFunQuote");
+  if (quoteEl) {
+    quoteEl.textContent = pickRandomFunQuote();
+  }
   document.getElementById("waSaveStatus").textContent = cloudSaved
     ? plural
       ? `✅ ¡Tus ${allEntries.length} quinielas quedaron guardadas en la lista oficial! Toca el botón verde para enviarlas todas juntas al WhatsApp de Quiniegoool.`
@@ -1094,6 +1111,36 @@ async function handleSendWhatsApp() {
   renderMatches();
   updateLiveIndicators();
   toggleModal("waModal", true);
+}
+
+const FUN_QUOTES = [
+  "⚽ ¡Ya quedó! Ni el VAR te la puede anular.",
+  "🧠 ¡Buen ojo, profe! Si pegas los 11, te fichan en Europa.",
+  "🍿 ¡Enviada! Ahora sí a sufrir el fin de semana como Dios manda.",
+  "🔥 ¡Ojo con este boleto! Huele a carne asada pagada por la quiniela.",
+  "✍️ ¡Firmada y sellada! Que no te falle el de último minuto.",
+  "🙏 ¡Listo! Ya tienes más fe que técnico en jornada 17.",
+  "📋 ¡Alineación de lujo! Solo falta que corran los 11.",
+  "⏱️ ¡Hecho! Prohibido arrepentirse si meten gol al 90+4.",
+  "🌮 ¡Vámonos! Si le atinas a todos, ya sabes quién invita los tacos.",
+  "🥅 ¡Boleto registrado! Que el poste y el árbitro jueguen a tu favor.",
+  "🏆 ¡Con todo! Esta jornada pinta para hacer historia… o pedir revancha.",
+  "🎯 ¡Excelente! Más precisa que un centro al área en el último suspiro.",
+  "📣 ¡Ya estás dentro! Ahora prepárate para gritar goles ajenos.",
+  "🪄 ¡Jugada de pizarrón! A ver si los equipos hacen su parte.",
+  "📺 ¡Lista tu quiniela! Que el sábado arranque con puras palomitas.",
+  "💰 ¡Boleto en juego! Si ganas, acuérdate de los que confiaron en ti."
+];
+
+let lastFunQuoteIdx = -1;
+function pickRandomFunQuote() {
+  if (FUN_QUOTES.length <= 1) return FUN_QUOTES[0] || "";
+  let idx = Math.floor(Math.random() * FUN_QUOTES.length);
+  if (idx === lastFunQuoteIdx) {
+    idx = (idx + 1) % FUN_QUOTES.length;
+  }
+  lastFunQuoteIdx = idx;
+  return FUN_QUOTES[idx];
 }
 
 function goToLiveFromModal() {
